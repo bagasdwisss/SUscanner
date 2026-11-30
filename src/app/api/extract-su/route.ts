@@ -141,53 +141,60 @@ export async function POST(request: NextRequest) {
 
   try {
     if (gatewayKey) {
-      const gatewayModel =
-        process.env.AI_GATEWAY_MODEL || "google/gemini-3.8-flash";
-      const { output, usage } = await generateText({
-        model: gatewayModel,
-        instructions: SU_SYSTEM_INSTRUCTION,
-        temperature: 0,
-        abortSignal: controller.signal,
-        output: Output.object({
-          name: "SuratUkurExtraction",
-          description: "Ekstraksi entitas penamaan file arsip Surat Ukur BPN.",
-          schema: suExtractionZodSchema,
-        }),
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: SU_USER_PROMPT },
-              {
-                type: "file",
-                mediaType: mimeType,
-                data: base64,
-              },
-              ...(headerParsed
-                ? [
-                    {
-                      type: "file" as const,
-                      mediaType: headerParsed.mimeType,
-                      data: headerParsed.base64,
-                    },
-                  ]
-                : []),
-            ],
-          },
-        ],
-      });
+      try {
+        const gatewayModel =
+          process.env.AI_GATEWAY_MODEL || "google/gemini-3.8-flash";
+        const { output, usage } = await generateText({
+          model: gatewayModel,
+          instructions: SU_SYSTEM_INSTRUCTION,
+          temperature: 0,
+          abortSignal: controller.signal,
+          output: Output.object({
+            name: "SuratUkurExtraction",
+            description: "Ekstraksi entitas penamaan file arsip Surat Ukur BPN.",
+            schema: suExtractionZodSchema,
+          }),
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: SU_USER_PROMPT },
+                {
+                  type: "file",
+                  mediaType: mimeType,
+                  data: base64,
+                },
+                ...(headerParsed
+                  ? [
+                      {
+                        type: "file" as const,
+                        mediaType: headerParsed.mimeType,
+                        data: headerParsed.base64,
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ],
+        });
 
-      const validated = suExtractionZodSchema.parse(output);
-      return NextResponse.json({
-        extraction: validated,
-        provider: "ai-gateway",
-        model: gatewayModel,
-        usage: {
-          promptTokens: usage?.inputTokens ?? 0,
-          outputTokens: usage?.outputTokens ?? 0,
-          totalTokens: usage?.totalTokens ?? 0,
-        },
-      });
+        const validated = suExtractionZodSchema.parse(output);
+        return NextResponse.json({
+          extraction: validated,
+          provider: "ai-gateway",
+          model: gatewayModel,
+          usage: {
+            promptTokens: usage?.inputTokens ?? 0,
+            outputTokens: usage?.outputTokens ?? 0,
+            totalTokens: usage?.totalTokens ?? 0,
+          },
+        });
+      } catch (gwErr) {
+        if (!geminiKey || controller.signal.aborted) {
+          throw gwErr;
+        }
+        // Fall through to direct Gemini fallback chain when GEMINI_API_KEY is available
+      }
     }
 
     const ai = new GoogleGenAI({
@@ -276,14 +283,18 @@ export async function POST(request: NextRequest) {
           if (controller.signal.aborted) throw err;
           continue;
         }
-        // Retry next fallback model for retired (404), rate-limited (429), or high-demand (503/500) responses
+        // Retry next fallback model for retired (404), unsupported-param (400), rate-limited (429),
+        // server errors (5xx), or malformed JSON/schema output from a specific model
         if (
+          status === 400 ||
           status === 404 ||
           status === 429 ||
           status === 500 ||
           status === 502 ||
           status === 503 ||
-          status === 504
+          status === 504 ||
+          err instanceof SyntaxError ||
+          err instanceof z.ZodError
         ) {
           continue;
         }

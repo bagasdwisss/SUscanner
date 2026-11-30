@@ -30,13 +30,24 @@ export async function loadOfflineQueue(): Promise<OfflineUploadJob[]> {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readonly");
       const req = tx.objectStore(STORE_NAME).getAll();
+      let settled = false;
+      const finishErr = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        db.close();
+        reject(err);
+      };
       req.onsuccess = () => {
+        if (settled) return;
+        settled = true;
         const list = (req.result as OfflineUploadJob[]) ?? [];
         list.sort((a, b) => a.createdAt - b.createdAt);
         resolve(list);
       };
-      req.onerror = () => reject(req.error);
+      req.onerror = () => finishErr(req.error);
       tx.oncomplete = () => db.close();
+      tx.onerror = () => finishErr(tx.error);
+      tx.onabort = () => finishErr(tx.error ?? new Error("Transaksi antrean offline dibatalkan."));
     });
   } catch {
     return [];
@@ -59,6 +70,10 @@ export async function enqueueOfflineJob(
         db.close();
         reject(tx.error);
       };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error ?? new Error("Transaksi penyimpanan antrean offline dibatalkan."));
+      };
     });
     return loadOfflineQueue();
   } catch {
@@ -69,17 +84,25 @@ export async function enqueueOfflineJob(
 export async function removeOfflineJob(id: string): Promise<OfflineUploadJob[]> {
   try {
     const db = await openOfflineDb();
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).delete(id);
       tx.oncomplete = () => {
         db.close();
         resolve();
       };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error ?? new Error("Transaksi penghapusan antrean offline dibatalkan."));
+      };
     });
     return loadOfflineQueue();
   } catch {
-    return [];
+    return loadOfflineQueue();
   }
 }
 
@@ -89,7 +112,7 @@ export async function updateOfflineJobAttempt(
 ): Promise<OfflineUploadJob[]> {
   try {
     const db = await openOfflineDb();
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
       const getReq = store.get(id);
@@ -103,13 +126,25 @@ export async function updateOfflineJobAttempt(
           });
         }
       };
+      getReq.onerror = () => {
+        db.close();
+        reject(getReq.error);
+      };
       tx.oncomplete = () => {
         db.close();
         resolve();
       };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error ?? new Error("Transaksi pembaruan antrean offline dibatalkan."));
+      };
     });
     return loadOfflineQueue();
   } catch {
-    return [];
+    return loadOfflineQueue();
   }
 }

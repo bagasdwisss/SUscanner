@@ -154,6 +154,26 @@ export function BatchQueueModal({
   const [discoveredSheetUrl, setDiscoveredSheetUrl] = useState<string | null>(
     driveSheetUrl ?? null,
   );
+  const itemsRef = useRef<BatchQueuePair[]>([]);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
+    return () => {
+      for (const pair of itemsRef.current) {
+        if (pair.page1RawUrl) URL.revokeObjectURL(pair.page1RawUrl);
+        if (pair.page2RawUrl) URL.revokeObjectURL(pair.page2RawUrl);
+      }
+    };
+  }, []);
+
+  const revokePairUrls = (pair?: BatchQueuePair | null) => {
+    if (!pair) return;
+    if (pair.page1RawUrl) URL.revokeObjectURL(pair.page1RawUrl);
+    if (pair.page2RawUrl) URL.revokeObjectURL(pair.page2RawUrl);
+  };
 
   const kecamatanOptions = useMemo(() => getKecamatanOptions(), []);
   const allKelurahanOptions = useMemo(() => getKelurahanOptions(), []);
@@ -216,8 +236,8 @@ export function BatchQueueModal({
         decoded.push({
           fileName: file.name,
           rawUrl: norm.rawUrl,
-          rawWidth: norm.rawWidth,
-          rawHeight: norm.rawHeight,
+          rawWidth: proc.width,
+          rawHeight: proc.height,
           corners: detected.corners,
           edgeMidpoints: detected.edgeMidpoints,
           processedUrl: proc.dataUrl,
@@ -423,61 +443,58 @@ export function BatchQueueModal({
           ];
 
           // Auto-pairing layout detection: if pairingStrategy === "auto", Page 1 looks like Peta Bidang
-          // (isWrongPageSlot === true) and previous item has no Page 2 yet, attach it as Page 2!
+          // (isWrongPageSlot === true) and previous item has no Page 2 yet, attach it as Page 2 atomically!
           const canAttachToPrevious =
             pairingStrategy === "auto" &&
             extracted.isWrongPageSlot &&
             !item.page2ProcessedUrl &&
             idx > 0;
 
-          let attachedToPrev = false;
-          if (canAttachToPrevious) {
-            setItems((prev) => {
-              const curIdx = prev.findIndex((p) => p.id === item.id);
-              if (curIdx > 0 && !prev[curIdx - 1].page2ProcessedUrl) {
-                attachedToPrev = true;
-                const copy = [...prev];
-                copy[curIdx - 1] = {
-                  ...copy[curIdx - 1],
-                  page2FileName: item.page1FileName,
-                  page2RawUrl: item.page1RawUrl,
-                  page2Width: item.page1Width,
-                  page2Height: item.page1Height,
-                  page2Corners: item.page1Corners,
-                  page2ProcessedUrl: item.page1ProcessedUrl,
-                  page2Quality: item.page1Quality,
-                };
-                copy.splice(curIdx, 1);
-                return copy;
-              }
-              return prev;
-            });
-          }
+          const hasWarningOrMissing =
+            !val.valid ||
+            !mergedFields.kecamatan.trim() ||
+            allWarnings.length > 0 ||
+            extracted.confidences.nomorSu.level !== "high" ||
+            extracted.confidences.nomorHak.level !== "high";
 
-          if (!attachedToPrev) {
-            const hasWarningOrMissing =
-              !val.valid ||
-              !mergedFields.kecamatan.trim() ||
-              allWarnings.length > 0 ||
-              extracted.confidences.nomorSu.level !== "high" ||
-              extracted.confidences.nomorHak.level !== "high";
-
-            setItems((prev) =>
-              prev.map((x) =>
-                x.id === item.id
-                  ? {
-                      ...x,
-                      status: hasWarningOrMissing ? "needs-review" : "ready",
-                      fields: mergedFields,
-                      confidences: extracted!.confidences,
-                      warnings: allWarnings,
-                      aiSource,
-                      page1OcrWords: page1Words,
-                    }
-                  : x,
-              ),
+          setItems((prev) => {
+            const curIdx = prev.findIndex((p) => p.id === item.id);
+            if (curIdx === -1) return prev;
+            if (
+              canAttachToPrevious &&
+              curIdx > 0 &&
+              !prev[curIdx - 1].page2ProcessedUrl
+            ) {
+              const copy = [...prev];
+              copy[curIdx - 1] = {
+                ...copy[curIdx - 1],
+                page2FileName: item.page1FileName,
+                page2RawUrl: item.page1RawUrl,
+                page2Width: item.page1Width,
+                page2Height: item.page1Height,
+                page2Corners: item.page1Corners,
+                page2EdgeMidpoints: item.page1EdgeMidpoints,
+                page2ProcessedUrl: item.page1ProcessedUrl,
+                page2Quality: item.page1Quality,
+              };
+              copy.splice(curIdx, 1);
+              return copy;
+            }
+            return prev.map((x) =>
+              x.id === item.id
+                ? {
+                    ...x,
+                    status: hasWarningOrMissing ? "needs-review" : "ready",
+                    fields: mergedFields,
+                    confidences: extracted!.confidences,
+                    warnings: allWarnings,
+                    aiSource,
+                    rawNomorHak: extracted!.rawEvidence.teksNomorHak || undefined,
+                    page1OcrWords: page1Words,
+                  }
+                : x,
             );
-          }
+          });
         } else {
           setItems((prev) =>
             prev.map((x) =>
@@ -651,7 +668,7 @@ export function BatchQueueModal({
               onSheetUrlDiscovered?.(data.sheetUrl);
             }
             learnWilayahCodeFromConfirmedScan({
-              rawNomorHak: "",
+              rawNomorHak: item.rawNomorHak || "",
               kecamatan: kec,
               kelurahan: kel,
             });
@@ -681,12 +698,90 @@ export function BatchQueueModal({
               ),
             );
           } else {
-            throw new Error(
-              (data && "error" in data && data.error) || `HTTP ${res.status}`,
-            );
+            const errText =
+              (data && "error" in data && data.error) || `HTTP ${res.status}`;
+            if (res.status >= 500) {
+              await onEnqueueOffline({
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                createdAt: Date.now(),
+                filename,
+                kecamatan: kec,
+                kelurahan: kel || undefined,
+                rootFolderId,
+                conflictPolicy,
+                nomorSu: padFiveDigits(item.fields.nomorSu),
+                tahunSu: item.fields.tahunSu,
+                kodeHak: item.fields.kodeHak || "M",
+                nomorHak: padFiveDigits(item.fields.nomorHak),
+                nib: item.fields.nib,
+                luasTanah: item.fields.luasTanah,
+                pageCount: pdf.pageCount,
+                sizeBytes: pdf.sizeBytes,
+                pdfBytes: pdf.bytes.slice().buffer,
+                attempts: 1,
+                lastError: errText,
+              });
+              offlineQueued++;
+              setItems((prev) =>
+                prev.map((x) =>
+                  x.id === item.id
+                    ? {
+                        ...x,
+                        status: "ready",
+                        warnings: [`Masuk antrean offline (${errText}).`],
+                      }
+                    : x,
+                ),
+              );
+              continue;
+            }
+            throw new Error(errText);
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : "Upload gagal.";
+          const looksLikeNetwork = err instanceof TypeError;
+          if (looksLikeNetwork) {
+            try {
+              const filename = buildStandardFilename(item.fields);
+              const kel = normalizeKelurahanName(item.fields.kelurahan);
+              const pdf = await buildItemPdf(item, 2_850_000);
+              await onEnqueueOffline({
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                createdAt: Date.now(),
+                filename,
+                kecamatan: kec,
+                kelurahan: kel || undefined,
+                rootFolderId,
+                conflictPolicy,
+                nomorSu: padFiveDigits(item.fields.nomorSu),
+                tahunSu: item.fields.tahunSu,
+                kodeHak: item.fields.kodeHak || "M",
+                nomorHak: padFiveDigits(item.fields.nomorHak),
+                nib: item.fields.nib,
+                luasTanah: item.fields.luasTanah,
+                pageCount: pdf.pageCount,
+                sizeBytes: pdf.sizeBytes,
+                pdfBytes: pdf.bytes.slice().buffer,
+                attempts: 1,
+                lastError: msg,
+              });
+              offlineQueued++;
+              setItems((prev) =>
+                prev.map((x) =>
+                  x.id === item.id
+                    ? {
+                        ...x,
+                        status: "ready",
+                        warnings: ["Koneksi terputus — masuk antrean offline."],
+                      }
+                    : x,
+                ),
+              );
+              continue;
+            } catch {
+              // Fall through to error status
+            }
+          }
           setItems((prev) =>
             prev.map((x) =>
               x.id === item.id
@@ -787,6 +882,7 @@ export function BatchQueueModal({
         page2Width: target.page1Width,
         page2Height: target.page1Height,
         page2Corners: target.page1Corners,
+        page2EdgeMidpoints: target.page1EdgeMidpoints,
         page2ProcessedUrl: target.page1ProcessedUrl,
         page2Quality: target.page1Quality,
       };
@@ -809,7 +905,10 @@ export function BatchQueueModal({
             <button
               type="button"
               disabled={isProcessingAi || isUploadingAll}
-              onClick={() => setItems([])}
+              onClick={() => {
+                items.forEach((p) => revokePairUrls(p));
+                setItems([]);
+              }}
               className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3.5 py-2 text-xs text-[#9F1239] hover:bg-[#FFF1F2] disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1098,9 +1197,10 @@ export function BatchQueueModal({
                       ) : null}
                       <button
                         type="button"
-                        onClick={() =>
-                          setItems((prev) => prev.filter((x) => x.id !== it.id))
-                        }
+                        onClick={() => {
+                          revokePairUrls(it);
+                          setItems((prev) => prev.filter((x) => x.id !== it.id));
+                        }}
                         aria-label={`Hapus ${it.page1FileName}`}
                         className="nb-btn-sm inline-flex items-center bg-white p-1.5 text-[#9F1239]"
                       >

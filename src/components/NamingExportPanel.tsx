@@ -110,6 +110,11 @@ interface NamingExportPanelProps {
   appsScriptUrl?: string;
   pendingOfflineCount?: number;
   onSyncOfflineNow?: () => void;
+  extractedBaseline?: {
+    kecamatan: string;
+    kelurahan: string;
+    kodeHak: string;
+  } | null;
   onFieldCorrected?: (
     field: "kecamatan" | "kelurahan" | "kodeHak",
     fromValue: string,
@@ -212,6 +217,7 @@ export function NamingExportPanel({
   appsScriptUrl,
   pendingOfflineCount = 0,
   onSyncOfflineNow,
+  extractedBaseline = null,
   onFieldCorrected,
   onReExtractAi,
   onRunLocalOcr,
@@ -232,6 +238,7 @@ export function NamingExportPanel({
   const kecamatanRef = useRef<HTMLInputElement>(null);
   const kelurahanRef = useRef<HTMLInputElement>(null);
   const customFileRef = useRef<HTMLInputElement>(null);
+  const lastUploadClickMsRef = useRef(0);
 
   const [interaction, setInteraction] = useState<{
     version: number;
@@ -483,12 +490,14 @@ export function NamingExportPanel({
   };
 
   const handleClickUploadDrive = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const now = Date.now();
     if (
       isGeneratingPdf ||
       isUploadingDrive ||
       pageCount === 0 ||
       driveUploadedForCurrent ||
-      e.currentTarget.disabled
+      e.currentTarget.disabled ||
+      now - lastUploadClickMsRef.current < 400
     ) {
       return;
     }
@@ -505,8 +514,7 @@ export function NamingExportPanel({
       onNotifyError(msg);
       return;
     }
-    // Synchronously prevent any rapid second click in the same event tick
-    e.currentTarget.disabled = true;
+    lastUploadClickMsRef.current = now;
     onUploadToDrive();
   };
 
@@ -893,6 +901,17 @@ export function NamingExportPanel({
                         isCustomHak: true,
                       });
                     } else {
+                      if (
+                        extractedBaseline?.kodeHak &&
+                        extractedBaseline.kodeHak !== val
+                      ) {
+                        onFieldCorrected?.(
+                          "kodeHak",
+                          extractedBaseline.kodeHak,
+                          val,
+                          rawEvidence.teksNomorHak,
+                        );
+                      }
                       onChangeFields({
                         ...fields,
                         isCustomHak: false,
@@ -1139,7 +1158,19 @@ export function NamingExportPanel({
                   const matched =
                     matchWilayahKecamatan(raw).matched ||
                     normalizeKecamatanName(raw);
-                  if (matched && matched !== raw) {
+                  const baselineKec = extractedBaseline?.kecamatan?.trim() || "";
+                  if (
+                    baselineKec &&
+                    matched &&
+                    baselineKec.toLowerCase() !== matched.toLowerCase()
+                  ) {
+                    onFieldCorrected?.(
+                      "kecamatan",
+                      baselineKec,
+                      matched,
+                      rawEvidence.teksLokasi,
+                    );
+                  } else if (matched && matched !== raw) {
                     onFieldCorrected?.(
                       "kecamatan",
                       raw,
@@ -1211,7 +1242,19 @@ export function NamingExportPanel({
                       raw,
                       normalizedKecamatan || fields.kecamatan,
                     ).matched || normalizeKelurahanName(raw);
-                  if (matched && matched !== raw) {
+                  const baselineKel = extractedBaseline?.kelurahan?.trim() || "";
+                  if (
+                    baselineKel &&
+                    matched &&
+                    baselineKel.toLowerCase() !== matched.toLowerCase()
+                  ) {
+                    onFieldCorrected?.(
+                      "kelurahan",
+                      baselineKel,
+                      matched,
+                      rawEvidence.teksLokasi,
+                    );
+                  } else if (matched && matched !== raw) {
                     onFieldCorrected?.(
                       "kelurahan",
                       raw,

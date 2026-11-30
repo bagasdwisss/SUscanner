@@ -290,6 +290,7 @@ export interface BatchQueuePair {
   confidences: SuFieldConfidences;
   warnings: string[];
   aiSource?: AiEngineSource;
+  rawNomorHak?: string;
   driveResult?: DriveUploadResult;
   errorMessage?: string;
 }

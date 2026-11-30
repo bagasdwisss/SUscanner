@@ -156,6 +156,8 @@ export function DriveExplorerModal({
       onNotify("success", `Nama berkas diubah menjadi ${json.fileName || clean}.`);
       setRenamingId(null);
       await loadFolder(activeFolderId, searchQuery);
+    } catch {
+      onNotify("error", "Gagal menghubungi server saat mengganti nama berkas.");
     } finally {
       setIsMutating(false);
     }
@@ -192,6 +194,8 @@ export function DriveExplorerModal({
       );
       setMovingItem(null);
       await loadFolder(activeFolderId, searchQuery);
+    } catch {
+      onNotify("error", "Gagal menghubungi server saat memindahkan berkas.");
     } finally {
       setIsMutating(false);
     }

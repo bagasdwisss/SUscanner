@@ -151,6 +151,7 @@ export function applyCorrectionMemoryToFields(
   fields: SuNamingFields,
   rawEvidence?: {
     teksLokasi?: string | null;
+    teksNomorHak?: string | null;
   },
   memory?: CorrectionMemoryState,
 ): {
@@ -193,6 +194,31 @@ export function applyCorrectionMemoryToFields(
         `Memori koreksi: Kelurahan "${next.kelurahan}" → "${rule.toValue}"`,
       );
       next.kelurahan = rule.toValue;
+    }
+  }
+
+  const currentHak = next.isCustomHak ? next.customHak : next.kodeHak;
+  const hakRule = findRule("kodeHak", [
+    currentHak,
+    rawEvidence?.teksNomorHak || "",
+  ]);
+  if (
+    hakRule &&
+    hakRule.toValue &&
+    normalizeMatchKey(hakRule.toValue) !== normalizeMatchKey(currentHak)
+  ) {
+    const targetHak = hakRule.toValue.trim().toUpperCase();
+    const isStandardHak = /^(M|U|B|P|L|W)$/.test(targetHak);
+    appliedNotes.push(
+      `Memori koreksi: Jenis Hak "${currentHak || "-"}" → "${targetHak}"`,
+    );
+    if (isStandardHak) {
+      next.kodeHak = targetHak as SuNamingFields["kodeHak"];
+      next.isCustomHak = false;
+      next.customHak = "";
+    } else {
+      next.isCustomHak = true;
+      next.customHak = targetHak.slice(0, 6);
     }
   }
 

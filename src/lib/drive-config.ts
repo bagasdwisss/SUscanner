@@ -159,12 +159,15 @@ function removeLegacyOperatorColumn(sheet) {
   var numCols = REKAP_COLUMNS.length;
   try {
     if (sheet.getLastRow() >= 1 && sheet.getLastColumn() > numCols) {
-      var extraHeader = String(sheet.getRange(1, numCols + 1).getValue() || "").trim().toLowerCase();
-      if (extraHeader === "operator") {
-        if (typeof sheet.deleteColumn === "function") {
-          sheet.deleteColumn(numCols + 1);
-        } else {
-          sheet.getRange(1, numCols + 1, sheet.getLastRow(), 1).clearContent();
+      var checkMax = Math.min(sheet.getLastColumn(), numCols + 4);
+      var headers = sheet.getRange(1, 1, 1, checkMax).getValues()[0] || [];
+      for (var col = headers.length; col >= 1; col--) {
+        if (String(headers[col - 1] || "").trim().toLowerCase() === "operator") {
+          if (typeof sheet.deleteColumn === "function") {
+            sheet.deleteColumn(col);
+          } else {
+            sheet.getRange(1, col, sheet.getLastRow(), 1).clearContent();
+          }
         }
       }
     }
@@ -195,7 +198,7 @@ function styleAppendedDataRow(sheet, rowIndex) {
   if (typeof r.setFontWeight === "function") r.setFontWeight("normal");
 }
 
-function getSheetOwnerKecamatan(sheet) {
+function getSheetExplicitOwnerKecamatan(sheet) {
   try {
     if (typeof sheet.getDeveloperMetadata === "function") {
       var metas = sheet.getDeveloperMetadata();
@@ -211,7 +214,11 @@ function getSheetOwnerKecamatan(sheet) {
     var colVal = String(sheet.getRange(2, 10).getValue() || "").trim();
     if (colVal) return colVal;
   }
-  return sheet.getName();
+  return "";
+}
+
+function getSheetOwnerKecamatan(sheet) {
+  return getSheetExplicitOwnerKecamatan(sheet) || sheet.getName();
 }
 
 function cmpTextField(va, vb) {
@@ -323,6 +330,15 @@ function findOrCreateKelurahanTabFast(ss, kecName, kelName) {
 
   var directMatch = ss.getSheetByName(desiredBase);
   if (directMatch && desiredBase !== MASTER_TAB_NAME && desiredBase !== "Sheet1") {
+    var directExplicitOwner = getSheetExplicitOwnerKecamatan(directMatch);
+    if (!directExplicitOwner && directMatch.getLastRow() <= 1) {
+      try {
+        if (typeof directMatch.addDeveloperMetadata === "function") {
+          directMatch.addDeveloperMetadata("kecamatan", kecName);
+        }
+      } catch (ignoreAdoptMeta) {}
+      return { sheet: directMatch, created: false };
+    }
     if (getSheetOwnerKecamatan(directMatch).toLowerCase() === kecLower) {
       return { sheet: directMatch, created: false };
     }
@@ -408,6 +424,41 @@ function ensureRekapSheet(rootFolder) {
   return res;
 }
 
+function upsertScanRow(sheet, rowValues, rowObj) {
+  var numCols = REKAP_COLUMNS.length;
+  var lastRow = sheet.getLastRow();
+  if (rowObj && rowObj.overwritten && lastRow >= 2) {
+    var targetNameLower = String(rowObj.fileName || "").trim().toLowerCase();
+    var targetKecLower = String(rowValues[9] || "").trim().toLowerCase();
+    var targetKelLower = String(rowValues[10] || "").trim().toLowerCase();
+    var oldUrls = Array.isArray(rowObj.oldFileUrls) ? rowObj.oldFileUrls : [];
+    var dataRange = sheet.getRange(2, 1, lastRow - 1, numCols);
+    var values = dataRange.getValues();
+    for (var r = values.length - 1; r >= 0; r--) {
+      var rUrl = String(values[r][12] || "").trim();
+      var rNameLower = String(values[r][2] || "").trim().toLowerCase();
+      var rKecLower = String(values[r][9] || "").trim().toLowerCase();
+      var rKelLower = String(values[r][10] || "").trim().toLowerCase();
+      var urlMatched = rUrl && oldUrls.indexOf(rUrl) !== -1;
+      var pathMatched =
+        targetNameLower &&
+        rNameLower === targetNameLower &&
+        rKecLower === targetKecLower &&
+        rKelLower === targetKelLower;
+      if (urlMatched || pathMatched) {
+        var updated = rowValues.slice();
+        updated[0] = values[r][0] || r + 1;
+        var rowIndex = r + 2;
+        sheet.getRange(rowIndex, 1, 1, numCols).setValues([updated]);
+        styleAppendedDataRow(sheet, rowIndex);
+        return;
+      }
+    }
+  }
+  sheet.appendRow(rowValues);
+  styleAppendedDataRow(sheet, sheet.getLastRow());
+}
+
 function appendScanRowToSheet(rootFolder, rowObj) {
   try {
     var ensured = openOrCreateRekapSpreadsheetFast(rootFolder);
@@ -439,8 +490,7 @@ function appendScanRowToSheet(rootFolder, rowObj) {
       rowObj.folderName || ""
     ];
 
-    master.appendRow(rowValues);
-    styleAppendedDataRow(master, master.getLastRow());
+    upsertScanRow(master, rowValues, rowObj);
 
     var kelTabRes = findOrCreateKelurahanTabFast(ss, kecName, kelName);
     var kelTab = kelTabRes.sheet;
@@ -451,8 +501,7 @@ function appendScanRowToSheet(rootFolder, rowObj) {
     }
     var kelRowValues = rowValues.slice();
     kelRowValues[0] = Math.max(1, kelTab.getLastRow());
-    kelTab.appendRow(kelRowValues);
-    styleAppendedDataRow(kelTab, kelTab.getLastRow());
+    upsertScanRow(kelTab, kelRowValues, rowObj);
 
     if (kelTabRes.created || ensured.created) {
       sortTabBarByKecamatan(ss, master);
@@ -666,9 +715,14 @@ function doPost(e) {
 
     var finalFilename = filename;
     var overwritten = false;
+    var oldFileUrls = [];
     if (existingMatches.length > 0) {
       if (conflictPolicy === "overwrite") {
         for (var idx = 0; idx < existingMatches.length; idx++) {
+          try {
+            var oldUrl = existingMatches[idx].getUrl();
+            if (oldUrl) oldFileUrls.push(oldUrl);
+          } catch (ignoreOldUrl) {}
           existingMatches[idx].setTrashed(true);
         }
         overwritten = true;
@@ -685,6 +739,8 @@ function doPost(e) {
       sheetInfo = appendScanRowToSheet(rootFolder, {
         fileName: file.getName(),
         fileUrl: file.getUrl(),
+        overwritten: overwritten,
+        oldFileUrls: oldFileUrls,
         folderName: kelName ? kecName + " / " + kelName : kecName,
         kecamatan: kecName,
         kelurahan: kelName || "",

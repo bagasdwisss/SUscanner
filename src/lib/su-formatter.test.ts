@@ -34,6 +34,7 @@ import {
   matchWilayahKelurahan,
   validateHakRegionCrossCheck,
 } from "./wilayah-dict.ts";
+import { applyCorrectionMemoryToFields } from "./correction-memory.ts";
 import { analyzeRgbaImageQuality } from "./image-quality.ts";
 import {
   buildReportCsvBlob,
@@ -1358,5 +1359,246 @@ describe("Confidence Calibration, 2-Panel Daftar Isian 207 OCR, and Overhead Rec
     assert.ok(cropRes.corners[1].x < 0.992, `Right-top x should stay inside paper, got ${cropRes.corners[1].x}`);
     assert.ok(cropRes.corners[2].x < 0.992, `Right-bot x should stay inside paper, got ${cropRes.corners[2].x}`);
     assert.ok(cropRes.edgeMidpoints, "Expected curved edgeMidpoints on bowed booklet edges");
+  });
+
+  it("handles exact Sungai/Sunggal district disambiguation, Kantah cross-check without kelurahan, whole-digit corroboration, kodeHak memory, and sheet overwrite upsert", () => {
+    // 1. Exact "Sunggal" must beat "Medan Sunggal" shorthand while "Helvetia" still maps to "Medan Helvetia"
+    const exactSunggal = matchWilayahKecamatan("Sunggal");
+    assert.equal(exactSunggal.matched, "Sunggal");
+    assert.equal(exactSunggal.corrected, false);
+    assert.equal(exactSunggal.similarity, 1);
+
+    const shorthandHelvetia = matchWilayahKecamatan("Helvetia");
+    assert.equal(shorthandHelvetia.matched, "Medan Helvetia");
+    assert.equal(shorthandHelvetia.corrected, true);
+
+    // 2. Kantah code mismatch even when Kelurahan is blank must flag mismatch, not match
+    const emptyKelMismatch = validateHakRegionCrossCheck({
+      rawNomorHak: "02.01.10.02.1.01488",
+      kecamatan: "Medan Johor",
+      kelurahan: "",
+    });
+    assert.equal(emptyKelMismatch.status, "mismatch");
+
+    // 3. Partial digit substring ("1" in "00012/2009") must NOT falsely corroborate confidence
+    const partialSu: AiExtractionResult = {
+      is_halaman_data_su: true,
+      nomor_su_raw: "1",
+      tahun_su: "2009",
+      kode_jenis_hak_angka: "1",
+      kode_jenis_hak_huruf: "M",
+      nomor_hak_raw: "00015",
+      kecamatan_raw: "Medan Baru",
+      kelurahan_raw: "Babura",
+      nib_terdeteksi: null,
+      raw_evidence: {
+        teks_nomor_su: "00012/2009",
+        teks_nomor_hak: "02.01.04.01.1.00015",
+        teks_lokasi: "Kecamatan Medan Baru",
+      },
+      confidence: {
+        nomor_su: 0.99,
+        tahun_su: 0.99,
+        jenis_hak: 0.99,
+        nomor_hak: 0.99,
+        kecamatan: 0.99,
+        kelurahan: 0.99,
+      },
+      catatan_peringatan: null,
+    };
+    const partialRes = applyExtractionToForm(partialSu, 2026);
+    assert.notEqual(partialRes.confidences.nomorSu.level, "high");
+
+    // 4. applyCorrectionMemoryToFields applies learned kodeHak rules as well as kecamatan/kelurahan
+    const memApplied = applyCorrectionMemoryToFields(
+      partialRes.fields,
+      { teksLokasi: "Kecamatan Medan Baru", teksNomorHak: "02.01.04.01.1.00015" },
+      {
+        rules: [
+          {
+            id: "kodeHak::m",
+            field: "kodeHak",
+            fromRaw: "M",
+            toValue: "B",
+            hits: 2,
+            updatedAt: Date.now(),
+          },
+        ],
+        wilayahCodes: [],
+      },
+    );
+    assert.equal(memApplied.fields.kodeHak, "B");
+    assert.ok(memApplied.appliedNotes.some((n) => n.includes("Jenis Hak")));
+  });
+
+  it("updates existing spreadsheet rows on overwrite and adopts unowned empty kelurahan tabs cleanly", () => {
+    for (const source of [
+      readFileSync(
+        new URL("../../docs/google-apps-script-drive.gs", import.meta.url),
+        "utf8",
+      ),
+      GOOGLE_APPS_SCRIPT_TEMPLATE,
+    ]) {
+      type SheetState = {
+        name: string;
+        tabColor: string | null;
+        rows: unknown[][];
+        metas: Array<{ key: string; value: string }>;
+        bgs: string[][];
+      };
+      const sheets: SheetState[] = [
+        { name: "Sheet1", tabColor: null, rows: [], metas: [], bgs: [] },
+      ];
+      let sheetFileCreated = false;
+      const wrapSheet = (st: SheetState) => ({
+        getName: () => st.name,
+        setName: (n: string) => {
+          st.name = n;
+        },
+        getIndex: () => sheets.indexOf(st) + 1,
+        setTabColor: (hex: string | null) => {
+          st.tabColor = hex;
+        },
+        getLastRow: () => st.rows.length,
+        getLastColumn: () => st.rows.reduce((m, r) => Math.max(m, r.length), 0) || 14,
+        appendRow: (row: unknown[]) => {
+          st.rows.push([...row]);
+        },
+        getFrozenRows: () => 1,
+        setFrozenRows: () => {},
+        getRange: (r0: number, c0: number, nr = 1, nc = 1) => ({
+          getValue: () => st.rows[r0 - 1]?.[c0 - 1] ?? "",
+          getValues: () =>
+            Array.from({ length: nr }, (_, ri) =>
+              Array.from({ length: nc }, (_, ci) => st.rows[r0 - 1 + ri]?.[c0 - 1 + ci] ?? ""),
+            ),
+          setValues: (vals: unknown[][]) => {
+            for (let ri = 0; ri < nr; ri++) {
+              while (st.rows.length < r0 + ri) st.rows.push([]);
+              st.rows[r0 - 1 + ri] = [...vals[ri]];
+            }
+          },
+          setBackgrounds: (bgs: string[][]) => {
+            for (let ri = 0; ri < nr; ri++) st.bgs[r0 - 1 + ri] = [...bgs[ri]];
+          },
+          setBackground(hex: string) {
+            for (let ri = 0; ri < nr; ri++) {
+              st.bgs[r0 - 1 + ri] = Array.from({ length: nc }, () => hex);
+            }
+            return this;
+          },
+          setFontColor() { return this; },
+          setFontColors() { return this; },
+          setFontWeight() { return this; },
+          setFontSize() { return this; },
+          setHorizontalAlignment() { return this; },
+          setVerticalAlignment() { return this; },
+          setWrap() { return this; },
+          setBorder() { return this; },
+        }),
+        addDeveloperMetadata: (key: string, value: string) => {
+          st.metas.push({ key, value });
+        },
+        getDeveloperMetadata: () =>
+          st.metas.map((m) => ({ getKey: () => m.key, getValue: () => m.value })),
+      });
+
+      let activeIdx = 0;
+      const ssObj = {
+        getId: () => "ss-id-2",
+        getUrl: () => "https://docs.google.com/spreadsheets/d/ss-id-2",
+        getSheets: () => sheets.map(wrapSheet),
+        getSheetByName: (name: string) => {
+          const found = sheets.find((s) => s.name === name);
+          return found ? wrapSheet(found) : null;
+        },
+        insertSheet: (name: string, index?: number) => {
+          const st: SheetState = { name, tabColor: null, rows: [], metas: [], bgs: [] };
+          if (typeof index === "number") sheets.splice(index, 0, st);
+          else sheets.push(st);
+          return wrapSheet(st);
+        },
+        setActiveSheet: (sh: { getName: () => string }) => {
+          activeIdx = sheets.findIndex((s) => s.name === sh.getName());
+        },
+        moveActiveSheet: (posOneBased: number) => {
+          const [moved] = sheets.splice(activeIdx, 1);
+          sheets.splice(posOneBased - 1, 0, moved);
+        },
+      };
+      const rootFolder = {
+        getFilesByName: () => ({
+          hasNext: () => sheetFileCreated,
+          next: () => ({ getId: () => "ss-id-2" }),
+        }),
+      };
+      const ctx = vm.createContext({
+        Logger: { log: () => {} },
+        DriveApp: {
+          getFolderById: () => rootFolder,
+          getFileById: () => ({ moveTo: () => {} }),
+        },
+        SpreadsheetApp: {
+          openById: () => ssObj,
+          create: () => {
+            sheetFileCreated = true;
+            return ssObj;
+          },
+        },
+      });
+      vm.runInContext(source, ctx);
+
+      const append = ctx.appendScanRowToSheet as (
+        rf: unknown,
+        row: Record<string, unknown>,
+      ) => { logged: boolean };
+
+      // Pre-create an empty header-only Kelurahan tab with NO metadata
+      ssObj.insertSheet("Sei Sikambing B");
+      const emptyTab = sheets.find((s) => s.name === "Sei Sikambing B")!;
+      emptyTab.rows.push([
+        "No", "Waktu Upload", "Nama File PDF", "Nomor SU", "Tahun SU",
+        "Kode Hak", "Nomor Hak", "NIB", "Luas Tanah", "Kecamatan",
+        "Kelurahan", "Halaman", "Link PDF Drive", "Folder Drive",
+      ]);
+
+      // First upload adopts the empty tab rather than creating "Sei Sikambing B (Medan Sunggal)"
+      assert.equal(
+        append(rootFolder, {
+          fileName: "SU.00010.2011.M.01001.pdf",
+          fileUrl: "https://drive.google.com/file/d/v1/view",
+          kecamatan: "Medan Sunggal",
+          kelurahan: "Sei Sikambing B",
+          nomorSu: "00010",
+          tahunSu: "2011",
+        }).logged,
+        true,
+      );
+      assert.equal(
+        sheets.some((s) => s.name === "Sei Sikambing B (Medan Sunggal)"),
+        false,
+      );
+      assert.equal(emptyTab.rows.length, 2);
+
+      // Overwrite upload updates the matching row in place rather than appending a duplicate row
+      assert.equal(
+        append(rootFolder, {
+          fileName: "SU.00010.2011.M.01001.pdf",
+          fileUrl: "https://drive.google.com/file/d/v2/view",
+          overwritten: true,
+          oldFileUrls: ["https://drive.google.com/file/d/v1/view"],
+          kecamatan: "Medan Sunggal",
+          kelurahan: "Sei Sikambing B",
+          nomorSu: "00010",
+          tahunSu: "2011",
+        }).logged,
+        true,
+      );
+      assert.equal(emptyTab.rows.length, 2);
+      assert.equal(emptyTab.rows[1][12], "https://drive.google.com/file/d/v2/view");
+      const rekapSemua = sheets.find((s) => s.name === "Rekap Semua")!;
+      assert.equal(rekapSemua.rows.length, 2);
+      assert.equal(rekapSemua.rows[1][12], "https://drive.google.com/file/d/v2/view");
+    }
   });
 });

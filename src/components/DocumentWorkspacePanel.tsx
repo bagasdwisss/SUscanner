@@ -216,7 +216,9 @@ export function DocumentWorkspacePanel({
           !scrolledPastTopBar &&
           floatingDockRef.current?.contains(document.activeElement)
         ) {
-          (activeTab === "page2" ? tab2Ref.current : tab1Ref.current)?.focus();
+          (activeTab === "page2" ? tab2Ref.current : tab1Ref.current)?.focus({
+            preventScroll: true,
+          });
         }
         setShowFloatingDock(scrolledPastTopBar);
       },

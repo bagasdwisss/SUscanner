@@ -525,10 +525,12 @@ export function matchWilayahKecamatan(raw: string): WilayahMatchResult {
       bestScore = score;
       bestName = entry.kecamatan;
     }
-    // Check shorthand without "Medan " prefix if query omits it (e.g. "Helvetia")
+    // Check shorthand without "Medan " prefix if query omits it (e.g. "Helvetia"),
+    // without letting "Medan Sunggal" preempt exact "Sunggal" later in the list.
     const shortEntry = normEntry.replace(/^medan\s+/, "");
-    if (shortEntry !== normEntry && cleanQuery === shortEntry) {
-      return { matched: entry.kecamatan, corrected: true, similarity: 0.96 };
+    if (shortEntry !== normEntry && cleanQuery === shortEntry && 0.96 > bestScore) {
+      bestScore = 0.96;
+      bestName = entry.kecamatan;
     }
   }
 
@@ -751,6 +753,23 @@ export function validateHakRegionCrossCheck(params: {
           message: `Peringatan silang: Kode kecamatan ${kecCode} pada Nomor Hak (${prefix8}) & Kelurahan "${kelTrim}" mengarah ke ${kelOwner.kecamatan}, bukan "${matchedKecEntry.kecamatan}".`,
         };
       }
+      const codeOwners = getAllWilayahEntries().filter((e) =>
+        e.kantahCodes?.includes(kecCode),
+      );
+      const ownerNames = codeOwners.map((e) => e.kecamatan).join(" / ");
+      return {
+        hasPrefix8: true,
+        prefix8,
+        provCode,
+        kabCode,
+        kecCode,
+        kelCode,
+        status: "mismatch",
+        suggestedKecamatan: codeOwners.length === 1 ? codeOwners[0].kecamatan : undefined,
+        message: ownerNames
+          ? `Peringatan silang: Kode kecamatan ${kecCode} pada Nomor Hak (${prefix8}) mengarah ke ${ownerNames}, bukan "${matchedKecEntry.kecamatan}".`
+          : `Peringatan silang: Kode kecamatan ${kecCode} pada Nomor Hak (${prefix8}) berbeda dengan kode wilayah ${matchedKecEntry.kecamatan} (${matchedKecEntry.kantahCodes.join("/")}).`,
+      };
     }
 
     return {

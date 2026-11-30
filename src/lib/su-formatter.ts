@@ -125,7 +125,10 @@ function normalizeRegionFolderName(
   return cleaned
     .split(" ")
     .map((word) => {
-      if (/^[IVXLCDM]{1,5}$/i.test(word) && word === word.toUpperCase()) {
+      if (
+        (/^[IVXLCDM]{1,5}$/i.test(word) && word === word.toUpperCase()) ||
+        /^(?:ii|iii|iv|vi|vii|viii|ix|xi|xii)$/i.test(word)
+      ) {
         return word.toUpperCase();
       }
       return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
@@ -665,6 +668,14 @@ export function applyExtractionToForm(
       noteText,
     );
 
+  const hasWholeDigitToken = (rawEvidence: string, digits: string): boolean => {
+    const clean = sanitizeDigits(digits);
+    if (!rawEvidence.trim() || !clean) return false;
+    const noZero = clean.replace(/^0+/, "") || "0";
+    const re = new RegExp(`(?:^|\\D)0*${noZero}(?:\\D|$)`);
+    return re.test(rawEvidence);
+  };
+
   // 5a. Nomor SU calibration
   let suScore = clampScore(extraction.confidence.nomor_su);
   let suReason: string | null = null;
@@ -672,13 +683,12 @@ export function applyExtractionToForm(
   const suEvNoDistractor = !/\b(?:daftar\s+isian|d\.?\s*i\.?\s*30\d|302|307|207|dialihmediakan|nip)\b/i.test(
     suEvRaw,
   );
-  const suNumNoZero = nomorSuClean.replace(/^0+/, "") || nomorSuClean;
   const suEvDigits = sanitizeDigits(suEvRaw);
   const suCorroborated =
     Boolean(nomorSuFormatted) &&
     Boolean(suEvRaw.trim()) &&
     suEvNoDistractor &&
-    suEvDigits.includes(suNumNoZero);
+    hasWholeDigitToken(suEvRaw, nomorSuClean);
 
   if (nomorSuFormatted && !suEvNoDistractor) {
     suScore = Math.min(suScore, 0.58);
@@ -724,7 +734,9 @@ export function applyExtractionToForm(
   const hakEvRaw = extraction.raw_evidence.teks_nomor_hak || "";
   const hakEvContainsDigits =
     Boolean(nomorHakDigits) &&
-    sanitizeDigits(hakEvRaw).includes(nomorHakDigits.replace(/^0+/, "") || nomorHakDigits);
+    (parsedEvidence.kind === "nomor_hak_14"
+      ? parsedEvidence.nomorHak5 === nomorHakFormatted
+      : hasWholeDigitToken(hakEvRaw, nomorHakDigits));
   const hakHasAmbiguityInEvidence =
     /(?:\?|\batau\b|\/.*\/|timpa|coret)/i.test(hakEvRaw) ||
     (hasAmbiguityCue && /(?:\bhak\b|digit|kotak|14\s*digit)/i.test(noteText));

@@ -302,25 +302,95 @@ async function listMatchingFilesRestV3(
 ): Promise<DriveFileListItem[]> {
   const escapedParent = escapeDriveQuery(folderId);
   const query = `'${escapedParent}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false`;
-  const params = new URLSearchParams({
-    q: query,
-    pageSize: "500",
-    supportsAllDrives: "true",
-    includeItemsFromAllDrives: "true",
-    fields: "files(id,name,mimeType,size,modifiedTime,webViewLink)",
-  });
-  const res = await fetch(
-    `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  if (!res.ok) {
-    throw mapDriveApiError(res.status, await res.text(), folderId);
-  }
-  const json = (await res.json()) as { files?: DriveFileListItem[] };
+  const all: DriveFileListItem[] = [];
+  let pageToken: string | undefined;
+  let pages = 0;
+
+  do {
+    const params = new URLSearchParams({
+      q: query,
+      pageSize: "500",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+      fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink)",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!res.ok) {
+      throw mapDriveApiError(res.status, await res.text(), folderId);
+    }
+    const json = (await res.json()) as {
+      files?: DriveFileListItem[];
+      nextPageToken?: string;
+    };
+    all.push(...(json.files ?? []));
+    pageToken = json.nextPageToken;
+    pages++;
+  } while (pageToken && pages < 10);
+
   const targetLower = filename.trim().toLowerCase();
-  return (json.files ?? []).filter(
-    (f) => f.name.trim().toLowerCase() === targetLower,
-  );
+  return all.filter((f) => f.name.trim().toLowerCase() === targetLower);
+}
+
+async function nextSequentialRevisionFilenameRestV3(
+  accessToken: string,
+  folderId: string,
+  filename: string,
+): Promise<string> {
+  const escapedParent = escapeDriveQuery(folderId);
+  const baseNoExt = filename.replace(/\.pdf$/i, "");
+  const escapedBase = escapeDriveQuery(baseNoExt);
+  const query = `'${escapedParent}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false and name contains '${escapedBase}'`;
+  const existingNames = new Set<string>();
+  let pageToken: string | undefined;
+  let pages = 0;
+
+  do {
+    const params = new URLSearchParams({
+      q: query,
+      pageSize: "200",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+      fields: "nextPageToken,files(name)",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!res.ok) break;
+    const json = (await res.json()) as {
+      files?: Array<{ name: string }>;
+      nextPageToken?: string;
+    };
+    for (const f of json.files ?? []) {
+      existingNames.add(f.name.trim().toLowerCase());
+    }
+    pageToken = json.nextPageToken;
+    pages++;
+  } while (pageToken && pages < 5);
+
+  if (!existingNames.has(filename.trim().toLowerCase())) {
+    return filename;
+  }
+
+  const withRev = (n: number): string => {
+    const replaced = filename.replace(/(\.pdf)$/i, `_rev${n}$1`);
+    return replaced !== filename ? replaced : `${filename}_rev${n}`;
+  };
+
+  for (let rev = 2; rev < 500; rev++) {
+    const cand = withRev(rev);
+    if (!existingNames.has(cand.toLowerCase())) {
+      return cand;
+    }
+  }
+  const ts = Date.now().toString().slice(-4);
+  const fallback = filename.replace(/(\.pdf)$/i, `_${ts}$1`);
+  return fallback !== filename ? fallback : `${filename}_${ts}`;
 }
 
 async function findOrCreateDriveSubfolder(
@@ -426,6 +496,8 @@ async function callAppsScriptPost(
     action === "init_sheet";
   const maxAttempts = isIdempotentRead ? 2 : 1;
 
+  const timeoutMs = !action || action === "upload" ? 45_000 : 25_000;
+
   let res: Response | null = null;
   let lastNetworkErr: unknown = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -434,7 +506,7 @@ async function callAppsScriptPost(
         method: "POST",
         redirect: "follow",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.timeout(timeoutMs),
         body: JSON.stringify({
           ...payload,
           secret: process.env.GOOGLE_DRIVE_APPS_SCRIPT_SECRET || "",
@@ -552,9 +624,10 @@ async function uploadPdfMultipartRestV3(params: {
       }
       overwritten = true;
     } else {
-      finalFilename = params.filename.replace(
-        /(\.pdf)$/i,
-        `_rev${Date.now().toString().slice(-4)}$1`,
+      finalFilename = await nextSequentialRevisionFilenameRestV3(
+        params.accessToken,
+        targetFolder.id,
+        params.filename,
       );
     }
   }
@@ -1036,6 +1109,13 @@ export async function moveDriveFile(params: {
 }> {
   const rootFolderId = resolveConfiguredRootFolderId(params.rootFolderId);
   const kecName = normalizeKecamatanName(params.targetKecamatan);
+  if (!kecName) {
+    throw new DriveServiceError(
+      "KECAMATAN_REQUIRED",
+      "Kecamatan tujuan wajib diisi.",
+      400,
+    );
+  }
   const kelName = normalizeKelurahanName(params.targetKelurahan) || undefined;
   const route = await resolveRestAccessToken(params);
 
@@ -1067,22 +1147,26 @@ export async function moveDriveFile(params: {
         )
       : null;
     const dst = kelRes ? kelRes.folder : kecRes.folder;
-    const prevParents = (meta.parents ?? []).join(",");
-    const sp = new URLSearchParams({
-      supportsAllDrives: "true",
-      addParents: dst.id,
-      fields: "id,name",
-    });
-    if (prevParents) sp.set("removeParents", prevParents);
-    const moveRes = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${params.fileId}?${sp.toString()}`,
-      {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${route.token}` },
-      },
-    );
-    if (!moveRes.ok) {
-      throw mapDriveApiError(moveRes.status, await moveRes.text(), dst.id);
+    const currentParents = meta.parents ?? [];
+    const removeParents = currentParents.filter((id) => id !== dst.id).join(",");
+    const needsAddParent = !currentParents.includes(dst.id);
+    if (needsAddParent || removeParents) {
+      const sp = new URLSearchParams({
+        supportsAllDrives: "true",
+        fields: "id,name",
+      });
+      if (needsAddParent) sp.set("addParents", dst.id);
+      if (removeParents) sp.set("removeParents", removeParents);
+      const moveRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${params.fileId}?${sp.toString()}`,
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${route.token}` },
+        },
+      );
+      if (!moveRes.ok) {
+        throw mapDriveApiError(moveRes.status, await moveRes.text(), dst.id);
+      }
     }
     return {
       ok: true,

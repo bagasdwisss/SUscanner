@@ -449,10 +449,13 @@ export async function runLocalTesseractOcr(
       primaryRes.data.text || "",
       primaryConf,
     );
-    let ocrWords = extractNormalizedWordsFromBlocks(
-      primaryRes.data.blocks,
-      primaryMeta,
-    );
+    let ocrWords: OcrWordBox[] = [];
+    if (!isWideSpread) {
+      ocrWords = extractNormalizedWordsFromBlocks(
+        primaryRes.data.blocks,
+        primaryMeta,
+      );
+    }
 
     const primaryComplete = Boolean(
       primaryParsed.nomor_su_raw &&
@@ -490,11 +493,14 @@ export async function runLocalTesseractOcr(
         fullRes.data.blocks,
         fullMeta,
       );
+      // Only cache full-page word coordinates when fullMeta covered the entire page (0..1 x 0..1);
+      // wide spreads & top-cropped passes let extractSearchableOcrWords index 100% of the sheet on export.
       if (fullWords.length > 0 && !isWideSpread) {
         ocrWords = fullWords;
-      } else if (fullWords.length > 0 && isWideSpread && ocrWords.length < 12) {
-        ocrWords = fullWords;
       }
+    } else if (!isWideSpread) {
+      // Primary pass covered y:0..0.74 only; avoid caching partial coordinates so export indexes all lines
+      ocrWords = [];
     }
 
     let mergedOutcome = mergeMultiPassOcrResults(

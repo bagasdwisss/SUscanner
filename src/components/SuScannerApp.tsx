@@ -174,6 +174,11 @@ export function SuScannerApp() {
   });
   const [warnings, setWarnings] = useState<string[]>([]);
   const [extractionVersion, setExtractionVersion] = useState(0);
+  const [extractedBaseline, setExtractedBaseline] = useState<{
+    kecamatan: string;
+    kelurahan: string;
+    kodeHak: string;
+  } | null>(null);
 
   // Google Drive integration state
   const [driveStatus, setDriveStatus] = useState<DriveStatusResponse | null>(
@@ -235,6 +240,26 @@ export function SuScannerApp() {
   const scrollSentinelRef = useRef<HTMLDivElement>(null);
   const offlineSyncLockRef = useRef(false);
   const driveUploadLockRef = useRef(false);
+  const exportLockRef = useRef(false);
+  const activeRawUrlsRef = useRef<{ p1?: string; p2?: string }>({});
+
+  useEffect(() => {
+    activeRawUrlsRef.current = {
+      p1: page1?.rawUrl,
+      p2: page2?.rawUrl,
+    };
+  }, [page1?.rawUrl, page2?.rawUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (activeRawUrlsRef.current.p1) {
+        URL.revokeObjectURL(activeRawUrlsRef.current.p1);
+      }
+      if (activeRawUrlsRef.current.p2) {
+        URL.revokeObjectURL(activeRawUrlsRef.current.p2);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const sentinel = scrollSentinelRef.current;
@@ -511,18 +536,27 @@ export function SuScannerApp() {
         const { processed, meanConfidence, ocrWords } = outcome;
         const memAdjusted = applyCorrectionMemoryToFields(
           processed.fields,
-          { teksLokasi: processed.rawEvidence.teksLokasi },
+          {
+            teksLokasi: processed.rawEvidence.teksLokasi,
+            teksNomorHak: processed.rawEvidence.teksNomorHak,
+          },
         );
-        if (ocrWords && ocrWords.length > 0 && resolvedId) {
+        if (resolvedId) {
+          const cachedWords = ocrWords && ocrWords.length > 0 ? ocrWords : undefined;
           setPage1((curr) =>
-            curr && curr.id === resolvedId ? { ...curr, ocrWords } : curr,
+            curr && curr.id === resolvedId ? { ...curr, ocrWords: cachedWords } : curr,
           );
           setPage2((curr) =>
-            curr && curr.id === resolvedId ? { ...curr, ocrWords } : curr,
+            curr && curr.id === resolvedId ? { ...curr, ocrWords: cachedWords } : curr,
           );
         }
 
         setFields(memAdjusted.fields);
+        setExtractedBaseline({
+          kecamatan: memAdjusted.fields.kecamatan,
+          kelurahan: memAdjusted.fields.kelurahan,
+          kodeHak: getEffectiveKodeHak(memAdjusted.fields),
+        });
         setConfidences(processed.confidences);
         setIsWrongPageSlot(processed.isWrongPageSlot);
         setRawEvidence(processed.rawEvidence);
@@ -651,10 +685,18 @@ export function SuScannerApp() {
         const processed = applyExtractionToForm(extraction);
         const memAdjusted = applyCorrectionMemoryToFields(
           processed.fields,
-          { teksLokasi: processed.rawEvidence.teksLokasi },
+          {
+            teksLokasi: processed.rawEvidence.teksLokasi,
+            teksNomorHak: processed.rawEvidence.teksNomorHak,
+          },
         );
 
         setFields(memAdjusted.fields);
+        setExtractedBaseline({
+          kecamatan: memAdjusted.fields.kecamatan,
+          kelurahan: memAdjusted.fields.kelurahan,
+          kodeHak: getEffectiveKodeHak(memAdjusted.fields),
+        });
         setConfidences(processed.confidences);
         setIsWrongPageSlot(processed.isWrongPageSlot);
         setRawEvidence(processed.rawEvidence);
@@ -792,12 +834,12 @@ export function SuScannerApp() {
           const splitPages = await splitMultiPagePdfToImageFiles(file, {
             maxPages: 120,
           });
-          if (splitPages.length > 2) {
+          if (splitPages.length > 2 || (splitPages.length === 2 && (page1 || page2))) {
             setPendingBatchFiles([file]);
             setBatchModalOpen(true);
             showToast(
               "success",
-              `PDF "${file.name}" (${splitPages.length} halaman) dibuka ke Pemecah PDF & Antrean Batch.`,
+              `PDF "${file.name}" (${splitPages.length} halaman) dibuka ke Pemecah PDF & Antrean Batch agar semua halaman terjaga.`,
             );
             return;
           }
@@ -926,6 +968,8 @@ export function SuScannerApp() {
     setPage2(oldP1);
     setSwapSequence((n) => n + 1);
     setIsWrongPageSlot(false);
+    setLastDriveResult(null);
+    setLastDriveError(null);
 
     if (oldP2?.processedDataUrl) {
       void runVisionExtraction(oldP2);
@@ -956,6 +1000,7 @@ export function SuScannerApp() {
         corners: nextCorners,
         edgeMidpoints: nextMids,
         autoDetectedCorners: nextAuto,
+        ocrWords: undefined,
       });
     },
     [activeTab, page1, page2, reprocessSlot],
@@ -979,6 +1024,7 @@ export function SuScannerApp() {
           corners,
           edgeMidpoints,
           hasAutoContour: !isFull,
+          ocrWords: undefined,
         },
         shouldReExtract,
       );
@@ -1000,6 +1046,7 @@ export function SuScannerApp() {
           edgeMidpoints: detected.edgeMidpoints,
           autoDetectedCorners: cloneCorners(detected.corners),
           hasAutoContour: detected.detected,
+          ocrWords: undefined,
         },
         activeTab === "page1" || !page1,
       );
@@ -1060,6 +1107,7 @@ export function SuScannerApp() {
     setLastDriveResult(null);
     setLastDriveError(null);
     setDriveLockedSignature(null);
+    setExtractedBaseline(null);
     setExtractionVersion((v) => v + 1);
     setLiveMessage("Workspace direset. Siap memindai dokumen berikutnya.");
   }, [page1, page2]);
@@ -1069,14 +1117,25 @@ export function SuScannerApp() {
       ? buildStandardFilename(fields)
       : sanitizeCustomFilename(customFilename);
 
+  const page1Fingerprint = page1
+    ? `${page1.id}:${page1.rotation}:${page1.processedWidth}x${page1.processedHeight}:${page1.processedDataUrl.length}:${page1.processedDataUrl.slice(-24)}`
+    : "none";
+  const page2Fingerprint = page2
+    ? `${page2.id}:${page2.rotation}:${page2.processedWidth}x${page2.processedHeight}:${page2.processedDataUrl.length}:${page2.processedDataUrl.slice(-24)}`
+    : "none";
+
   const driveDocSignature = [
-    page1?.id ?? "none",
-    page2?.id ?? "none",
+    page1Fingerprint,
+    page2Fingerprint,
     currentFilename,
     normalizeKecamatanName(fields.kecamatan),
     normalizeKelurahanName(fields.kelurahan),
     driveRootFolderId,
     conflictPolicy,
+    pdfQuality,
+    pdfOrientation,
+    String(searchablePdf),
+    String(syncToSheet),
   ].join("|");
   const driveUploadedForCurrent = driveLockedSignature === driveDocSignature;
 
@@ -1412,14 +1471,16 @@ export function SuScannerApp() {
   }, [page1, page2, searchablePdf]);
 
   const handleExportPdf = useCallback(async () => {
-    const pages = await preparePagesForPdfExport();
-    if (pages.length === 0) {
-      showToast("error", "Unggah minimal 1 halaman Surat Ukur terlebih dahulu.");
-      return;
-    }
-
+    if (exportLockRef.current) return;
+    exportLockRef.current = true;
     setIsGeneratingPdf(true);
     try {
+      const pages = await preparePagesForPdfExport();
+      if (pages.length === 0) {
+        showToast("error", "Unggah minimal 1 halaman Surat Ukur terlebih dahulu.");
+        return;
+      }
+
       const pdfMeta = {
         title: currentFilename.replace(/\.pdf$/i, ""),
         author: "SU-Scanner",
@@ -1447,28 +1508,40 @@ export function SuScannerApp() {
       }
 
       let uploaded: DriveUploadResult | null = null;
-      if (autoUploadOnExport && driveReady && kecamatanClean) {
-        const uploadBytes =
-          result.bytes.byteLength > 2_850_000
-            ? (await generateSuPdf(pages, pdfQuality, 2_850_000, pdfMeta, pdfOrientation)).bytes
-            : result.bytes;
-        uploaded = await performDriveUpload(
-          uploadBytes,
-          currentFilename,
-          kecamatanClean,
-          kelurahanClean,
-          {
-            nomorSu: padFiveDigits(fields.nomorSu),
-            tahunSu: sanitizeDigits(fields.tahunSu),
-            kodeHak: getEffectiveKodeHak(fields),
-            nomorHak: padFiveDigits(fields.nomorHak),
-            nib: fields.nib,
-            luasTanah: fields.luasTanah,
-            pageCount: result.pageCount,
-          },
-        );
-        if (uploaded) {
-          setDriveLockedSignature(driveDocSignature);
+      const alreadyUploaded = driveLockedSignature === driveDocSignature;
+      if (
+        autoUploadOnExport &&
+        driveReady &&
+        kecamatanClean &&
+        !alreadyUploaded &&
+        !driveUploadLockRef.current
+      ) {
+        driveUploadLockRef.current = true;
+        try {
+          const uploadBytes =
+            result.bytes.byteLength > 2_850_000
+              ? (await generateSuPdf(pages, pdfQuality, 2_850_000, pdfMeta, pdfOrientation)).bytes
+              : result.bytes;
+          uploaded = await performDriveUpload(
+            uploadBytes,
+            currentFilename,
+            kecamatanClean,
+            kelurahanClean,
+            {
+              nomorSu: padFiveDigits(fields.nomorSu),
+              tahunSu: sanitizeDigits(fields.tahunSu),
+              kodeHak: getEffectiveKodeHak(fields),
+              nomorHak: padFiveDigits(fields.nomorHak),
+              nib: fields.nib,
+              luasTanah: fields.luasTanah,
+              pageCount: result.pageCount,
+            },
+          );
+          if (uploaded) {
+            setDriveLockedSignature(driveDocSignature);
+          }
+        } finally {
+          driveUploadLockRef.current = false;
         }
       }
 
@@ -1496,13 +1569,15 @@ export function SuScannerApp() {
       if (!uploaded) {
         showToast(
           "success",
-          autoUploadOnExport && driveReady && !kecamatanClean
-            ? `PDF diunduh (${formatBytes(result.sizeBytes)}). Isi Kecamatan untuk upload otomatis ke Drive.`
-            : autoUploadOnExport
-              ? `PDF diunduh (${formatBytes(result.sizeBytes)}), upload gagal/masuk Antrean Offline.`
-              : `PDF ${result.searchableWordCount > 0 ? `Searchable (${result.searchableWordCount} kata) ` : ""}diunduh (${formatBytes(
-                  result.sizeBytes,
-                )}).`,
+          alreadyUploaded && autoUploadOnExport
+            ? `PDF diunduh (${formatBytes(result.sizeBytes)}). Berkas ini sudah tersimpan di Google Drive.`
+            : autoUploadOnExport && driveReady && !kecamatanClean
+              ? `PDF diunduh (${formatBytes(result.sizeBytes)}). Isi Kecamatan untuk upload otomatis ke Drive.`
+              : autoUploadOnExport
+                ? `PDF diunduh (${formatBytes(result.sizeBytes)}), upload gagal/masuk Antrean Offline.`
+                : `PDF ${result.searchableWordCount > 0 ? `Searchable (${result.searchableWordCount} kata) ` : ""}diunduh (${formatBytes(
+                    result.sizeBytes,
+                  )}).`,
         );
       }
     } catch (err) {
@@ -1511,12 +1586,14 @@ export function SuScannerApp() {
         err instanceof Error ? err.message : "Gagal membuat dokumen PDF.",
       );
     } finally {
+      exportLockRef.current = false;
       setIsGeneratingPdf(false);
     }
   }, [
     autoUploadOnExport,
     currentFilename,
     driveDocSignature,
+    driveLockedSignature,
     driveReady,
     fields,
     pdfOrientation,
@@ -1554,9 +1631,8 @@ export function SuScannerApp() {
       return;
     }
 
-    // Lock synchronously before awaiting PDF prep/upload so rapid double clicks never duplicate uploads
+    // Lock synchronously in-flight without permanently locking out retry if upload fails or offline-queues
     driveUploadLockRef.current = true;
-    setDriveLockedSignature(driveDocSignature);
     setIsUploadingDrive(true);
     setIsGeneratingPdf(true);
     setLastDriveError(null);
@@ -1573,6 +1649,12 @@ export function SuScannerApp() {
         title: currentFilename.replace(/\.pdf$/i, ""),
         author: "SU-Scanner",
         subject: `Surat Ukur ${padFiveDigits(fields.nomorSu)}/${sanitizeDigits(fields.tahunSu)} - ${kecamatanClean}`,
+        keywords: [
+          fields.nib ? `NIB:${fields.nib}` : "",
+          fields.luasTanah ? `Luas:${fields.luasTanah}` : "",
+          kecamatanClean,
+          kelurahanClean,
+        ].filter(Boolean),
       };
       const result = await generateSuPdf(pages, pdfQuality, 2_850_000, pdfMeta, pdfOrientation);
       const uploaded = await performDriveUpload(
@@ -1591,6 +1673,7 @@ export function SuScannerApp() {
         },
       );
       if (uploaded) {
+        setDriveLockedSignature(driveDocSignature);
         const historyItem: SessionHistoryItem = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           filename: uploaded.fileName || currentFilename,
@@ -2127,6 +2210,7 @@ export function SuScannerApp() {
                 appsScriptUrl={appsScriptUrl}
                 pendingOfflineCount={offlineJobs.length}
                 onSyncOfflineNow={() => void flushOfflineQueue(false)}
+                extractedBaseline={extractedBaseline}
                 onFieldCorrected={(field, fromVal, toVal) => {
                   import("@/lib/correction-memory").then((mod) => {
                     setCorrectionMemory(
