@@ -1,10 +1,11 @@
 import { applyExtractionToForm, type PostProcessedExtraction } from "./su-formatter";
 import { loadImageElement } from "./document-scanner";
 import {
-  mergeMultiPassOcrResults,
+  ensembleMultiPassOcrResults,
   parseSuratUkurOcrText,
 } from "./local-ocr-parser";
-import type { OcrWordBox } from "./su-types";
+import { matchWilayahKecamatan, matchWilayahKelurahan } from "./wilayah-dict";
+import type { AiExtractionResult, OcrWordBox } from "./su-types";
 
 export interface LocalOcrOutcome {
   processed: PostProcessedExtraction;
@@ -28,14 +29,85 @@ interface EnhancedCanvasMeta {
   y1Frac: number;
 }
 
+interface OcrCanvasOptions {
+  minLongSide?: number;
+  maxLongSide?: number;
+  suppressGridLines?: boolean;
+  softKnee?: boolean;
+}
+
+/**
+ * Suppresses long horizontal/vertical form grid lines & dotted template baselines
+ * inside zoomed header strips so boxed BPN digits isolate cleanly for Tesseract.
+ */
+function suppressBoxGridLinesInPlace(
+  gray: Uint8ClampedArray,
+  w: number,
+  h: number,
+): void {
+  const minHRun = Math.max(36, Math.round(w * 0.042));
+  const minVRun = Math.max(18, Math.round(h * 0.055));
+  const toClear = new Uint8Array(w * h);
+
+  for (let y = 1; y < h - 1; y++) {
+    const row = y * w;
+    let runStart = -1;
+    for (let x = 0; x <= w; x++) {
+      const dark = x < w && gray[row + x] < 165;
+      if (dark && runStart === -1) {
+        runStart = x;
+      } else if (!dark && runStart !== -1) {
+        if (x - runStart >= minHRun) {
+          for (let rx = runStart; rx < x; rx++) {
+            const aboveDark = y >= 3 && gray[(y - 3) * w + rx] < 120;
+            const belowDark = y + 3 < h && gray[(y + 3) * w + rx] < 120;
+            if (!(aboveDark && belowDark)) {
+              toClear[row + rx] = 1;
+            }
+          }
+        }
+        runStart = -1;
+      }
+    }
+  }
+
+  for (let x = 2; x < w - 2; x++) {
+    let runStart = -1;
+    for (let y = 0; y <= h; y++) {
+      const dark = y < h && gray[y * w + x] < 165;
+      if (dark && runStart === -1) {
+        runStart = y;
+      } else if (!dark && runStart !== -1) {
+        if (y - runStart >= minVRun) {
+          for (let ry = runStart; ry < y; ry++) {
+            const idx = ry * w + x;
+            const thinSides = gray[idx - 2] >= 180 && gray[idx + 2] >= 180;
+            if (thinSides) {
+              toClear[idx] = 1;
+              if (gray[idx - 1] < 175) toClear[idx - 1] = 1;
+              if (gray[idx + 1] < 175) toClear[idx + 1] = 1;
+            }
+          }
+        }
+        runStart = -1;
+      }
+    }
+  }
+
+  for (let i = 0; i < gray.length; i++) {
+    if (toClear[i] === 1) gray[i] = 248;
+  }
+}
+
 /**
  * Normalizes illumination and boosts crisp ink readability on an HTMLCanvas,
- * suppressing green/yellow ATR/BPN guilloche watermark microtext using Red-weighted
- * ink isolation plus a 28px quiet-zone border for Tesseract LSTM.
+ * suppressing green/yellow ATR/BPN guilloche watermark microtext & cyan stamps
+ * plus optional grid-line attenuation & sharpening for zoomed ROI passes.
  */
 function buildEnhancedOcrCanvas(
   sourceImg: HTMLImageElement,
   cropFraction?: { x0?: number; x1?: number; y0?: number; y1?: number },
+  options?: OcrCanvasOptions,
 ): EnhancedCanvasMeta {
   const srcW = sourceImg.naturalWidth;
   const srcH = sourceImg.naturalHeight;
@@ -48,12 +120,14 @@ function buildEnhancedOcrCanvas(
   const sy = Math.round(srcH * y0Frac);
   const sh = Math.max(64, Math.round(srcH * (y1Frac - y0Frac)));
 
+  const minLongSide = options?.minLongSide ?? 1400;
+  const maxLongSide = options?.maxLongSide ?? 2400;
   const longSide = Math.max(sw, sh);
   const scale =
-    longSide < 1200
-      ? Math.min(1.45, 1400 / Math.max(1, longSide))
-      : longSide > 2200
-        ? 2200 / longSide
+    longSide < minLongSide
+      ? Math.min(3.0, minLongSide / Math.max(1, longSide))
+      : longSide > maxLongSide
+        ? maxLongSide / longSide
         : 1;
   const workW = Math.max(64, Math.round(sw * scale));
   const workH = Math.max(64, Math.round(sh * scale));
@@ -97,16 +171,25 @@ function buildEnhancedOcrCanvas(
     }
   }
   const avgYellowChroma = chromaCount > 0 ? chromaSum / chromaCount : 0;
-  const isSecurityPaper = avgYellowChroma > 24;
+  const isSecurityPaper = avgYellowChroma > 18;
 
-  // For green/yellow security paper, weighting Red strongly keeps dark typewriter/pen ink sharp
-  // while pushing green 'BADANPERTANAHANNASIONAL' microtext & green stamps up near paper brightness.
-  const measureInkVal = (r: number, g: number, b: number): number =>
-    isSecurityPaper
-      ? 0.68 * r + 0.24 * g + 0.08 * b
-      : 0.299 * r + 0.587 * g + 0.114 * b;
+  // Color-physics ink isolation for green/olive ATR/BPN guilloche security paper:
+  // Handles both warm tungsten lighting (where R >= G) and cool daylight (where G > R),
+  // lifting faint green/teal microtext & stamps toward paper brightness while preserving 1px typewriter ink.
+  const measureInkVal = (r: number, g: number, b: number): number => {
+    if (!isSecurityPaper) {
+      return 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+    const greenExcess = Math.max(0, g - r);
+    const blueExcess = Math.max(0, b - g);
+    return clamp(
+      0.45 * r + 0.45 * g + 0.1 * b + greenExcess * 0.42 + blueExcess * 0.7,
+      0,
+      255,
+    );
+  };
 
-  const block = Math.max(36, Math.round(Math.min(workW, workH) * 0.055));
+  const block = Math.max(28, Math.round(Math.min(workW, workH) * 0.045));
   const gw = Math.max(4, Math.ceil(workW / block));
   const gh = Math.max(4, Math.ceil(workH / block));
   const rawGrid = new Float32Array(gw * gh);
@@ -119,17 +202,17 @@ function buildEnhancedOcrCanvas(
       const x1 = Math.min(workW, x0 + block);
       if (isSecurityPaper) {
         const blockSamples: number[] = [];
-        for (let y = y0; y < y1; y += 3) {
+        for (let y = y0; y < y1; y += 2) {
           const row = y * workW;
-          for (let x = x0; x < x1; x += 3) {
+          for (let x = x0; x < x1; x += 2) {
             const p = (row + x) * 4;
             blockSamples.push(measureInkVal(data[p], data[p + 1], data[p + 2]));
           }
         }
         blockSamples.sort((a, b) => a - b);
-        const p84Idx = Math.max(0, Math.floor((blockSamples.length - 1) * 0.84));
+        const p82Idx = Math.max(0, Math.floor((blockSamples.length - 1) * 0.82));
         rawGrid[by * gw + bx] =
-          blockSamples.length > 0 ? Math.max(125, blockSamples[p84Idx]) : 185;
+          blockSamples.length > 0 ? Math.max(110, blockSamples[p82Idx]) : 180;
       } else {
         let maxVal = 170;
         for (let y = y0; y < y1; y += 3) {
@@ -145,23 +228,28 @@ function buildEnhancedOcrCanvas(
     }
   }
 
-  // Smooth/dilate background grid across 3x3 blocks so bold titles or stamps never pull down paper brightness
+  // Smooth background grid with a 3x3 local average (never 3x3 max, which pulls bright patches
+  // into darker corners and turns corner guilloche dark!) so uneven shadows stay calibrated.
   const bgGrid = new Float32Array(gw * gh);
   for (let by = 0; by < gh; by++) {
     for (let bx = 0; bx < gw; bx++) {
-      let bestBg = rawGrid[by * gw + bx];
       if (isSecurityPaper) {
+        let sum = 0;
+        let count = 0;
         for (let ky = Math.max(0, by - 1); ky <= Math.min(gh - 1, by + 1); ky++) {
           for (let kx = Math.max(0, bx - 1); kx <= Math.min(gw - 1, bx + 1); kx++) {
-            const nb = rawGrid[ky * gw + kx];
-            if (nb > bestBg) bestBg = nb;
+            sum += rawGrid[ky * gw + kx];
+            count++;
           }
         }
+        bgGrid[by * gw + bx] = count > 0 ? sum / count : rawGrid[by * gw + bx];
+      } else {
+        bgGrid[by * gw + bx] = rawGrid[by * gw + bx];
       }
-      bgGrid[by * gw + bx] = bestBg;
     }
   }
 
+  const grayOut = new Uint8ClampedArray(workW * workH);
   for (let y = 0; y < workH; y++) {
     const fy = (y / Math.max(1, workH - 1)) * (gh - 1);
     const y0 = Math.floor(fy);
@@ -181,22 +269,42 @@ function buildEnhancedOcrCanvas(
 
       const p = (y * workW + x) * 4;
       const val = measureInkVal(data[p], data[p + 1], data[p + 2]);
-      let norm = (val * 255) / Math.max(isSecurityPaper ? 90 : 85, bg);
+      let norm = (val * 255) / Math.max(isSecurityPaper ? 85 : 85, bg);
       if (isSecurityPaper) {
-        // P82 Red-channel normalization wipes green guilloche microtext (>=178) while keeping typewriter ink razor crisp
-        norm =
-          norm >= 178
-            ? 255
-            : norm <= 105
-              ? 0
-              : Math.round(((norm - 105) / 73) * 255);
+        if (options?.softKnee) {
+          // Soft-knee stroke-darkening gamma wipes >176 guilloche while thickening faint 1px ribbon ink
+          if (norm >= 176) {
+            norm = 255;
+          } else {
+            const t = clamp((norm - 102) / 74, 0, 1);
+            norm = Math.round(Math.pow(t, 2.0) * 255);
+          }
+        } else {
+          // Clean flatbed-style guilloche removal at 160 cutoff
+          norm =
+            norm >= 160
+              ? 255
+              : norm <= 85
+                ? 0
+                : Math.round(((norm - 85) / 75) * 255);
+        }
       } else {
         norm = norm > 208 ? 255 : clamp((norm - 138) * 1.55 + 132, 0, 255);
       }
-      data[p] = norm;
-      data[p + 1] = norm;
-      data[p + 2] = norm;
+      grayOut[y * workW + x] = norm;
     }
+  }
+
+  if (options?.suppressGridLines) {
+    suppressBoxGridLinesInPlace(grayOut, workW, workH);
+  }
+
+  for (let i = 0; i < grayOut.length; i++) {
+    const p = i * 4;
+    const v = grayOut[i];
+    data[p] = v;
+    data[p + 1] = v;
+    data[p + 2] = v;
   }
   workCtx.putImageData(imgData, 0, 0);
 
@@ -233,72 +341,6 @@ function buildEnhancedOcrCanvas(
   };
 }
 
-function buildSmoothOcrCanvas(
-  sourceImg: HTMLImageElement,
-  cropFraction?: { x0?: number; x1?: number; y0?: number; y1?: number },
-): EnhancedCanvasMeta {
-  const srcW = sourceImg.naturalWidth;
-  const srcH = sourceImg.naturalHeight;
-  const x0Frac = cropFraction?.x0 ?? 0;
-  const x1Frac = cropFraction?.x1 ?? 1;
-  const y0Frac = cropFraction?.y0 ?? 0;
-  const y1Frac = cropFraction?.y1 ?? 1;
-  const sx = Math.round(srcW * x0Frac);
-  const sw = Math.max(64, Math.round(srcW * (x1Frac - x0Frac)));
-  const sy = Math.round(srcH * y0Frac);
-  const sh = Math.max(64, Math.round(srcH * (y1Frac - y0Frac)));
-
-  const longSide = Math.max(sw, sh);
-  const scale =
-    longSide < 1200
-      ? Math.min(1.45, 1400 / Math.max(1, longSide))
-      : longSide > 2200
-        ? 2200 / longSide
-        : 1;
-  const workW = Math.max(64, Math.round(sw * scale));
-  const workH = Math.max(64, Math.round(sh * scale));
-
-  const pad = 24;
-  const canvas = document.createElement("canvas");
-  canvas.width = workW + pad * 2;
-  canvas.height = workH + pad * 2;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return {
-      dataUrl: "",
-      workW,
-      workH,
-      pad: 0,
-      x0Frac,
-      x1Frac,
-      y0Frac,
-      y1Frac,
-    };
-  }
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  if ("filter" in ctx) {
-    ctx.filter = "grayscale(1) contrast(1.25)";
-  }
-  ctx.drawImage(sourceImg, sx, sy, sw, sh, pad, pad, workW, workH);
-  if ("filter" in ctx) {
-    ctx.filter = "none";
-  }
-
-  return {
-    dataUrl: canvas.toDataURL("image/png"),
-    workW,
-    workH,
-    pad,
-    x0Frac,
-    x1Frac,
-    y0Frac,
-    y1Frac,
-  };
-}
-
 /**
  * Lightweight 1450px JPEG canvas builder for fast Searchable PDF word bounding box extraction
  * during Google Drive uploads (avoids slow pixel-loop illumination normalization & PNG encoding).
@@ -309,7 +351,12 @@ function buildFastSearchableCanvas(
   const srcW = sourceImg.naturalWidth;
   const srcH = sourceImg.naturalHeight;
   const longSide = Math.max(srcW, srcH);
-  const scale = longSide > 1450 ? 1450 / longSide : 1;
+  const scale =
+    longSide < 1500
+      ? Math.min(1.8, 1600 / Math.max(1, longSide))
+      : longSide > 1650
+        ? 1650 / longSide
+        : 1;
   const workW = Math.max(64, Math.round(srcW * scale));
   const workH = Math.max(64, Math.round(srcH * scale));
 
@@ -413,11 +460,23 @@ export async function runLocalTesseractOcr(
   const isWideSpread = img.naturalWidth / Math.max(1, img.naturalHeight) >= 1.24;
 
   const primaryMeta = isWideSpread
-    ? buildSmoothOcrCanvas(img, { x0: 0.45, x1: 1, y0: 0, y1: 0.88 })
-    : buildEnhancedOcrCanvas(img, { x0: 0, x1: 1, y0: 0, y1: 0.74 });
+    ? buildEnhancedOcrCanvas(
+        img,
+        { x0: 0.49, x1: 1, y0: 0, y1: 0.88 },
+        { minLongSide: 2000, maxLongSide: 2600, softKnee: true },
+      )
+    : buildEnhancedOcrCanvas(
+        img,
+        { x0: 0, x1: 1, y0: 0, y1: 0.78 },
+        { minLongSide: 1600, maxLongSide: 2300 },
+      );
   const fullMeta = isWideSpread
-    ? buildEnhancedOcrCanvas(img, { x0: 0.45, x1: 1, y0: 0, y1: 0.88 })
-    : buildEnhancedOcrCanvas(img);
+    ? buildEnhancedOcrCanvas(
+        img,
+        { x0: 0.49, x1: 1, y0: 0, y1: 0.88 },
+        { minLongSide: 2000, maxLongSide: 2600 },
+      )
+    : buildEnhancedOcrCanvas(img, undefined, { softKnee: true });
 
   const worker = await createWorker("ind", 1, {
     logger: (msg) => {
@@ -457,24 +516,27 @@ export async function runLocalTesseractOcr(
       );
     }
 
+    const collectedPasses: Array<{
+      result: AiExtractionResult;
+      meanConfidence: number;
+    }> = [{ result: primaryParsed, meanConfidence: primaryConf }];
+
     const primaryComplete = Boolean(
       primaryParsed.nomor_su_raw &&
         primaryParsed.tahun_su &&
         primaryParsed.kode_jenis_hak_huruf &&
         primaryParsed.nomor_hak_raw &&
         primaryParsed.kecamatan_raw &&
-        primaryParsed.kelurahan_raw,
+        primaryParsed.kelurahan_raw &&
+        primaryParsed.confidence.nomor_su >= 0.85 &&
+        primaryParsed.confidence.nomor_hak >= 0.85,
     );
 
-    let fullPass: {
-      result: ReturnType<typeof parseSuratUkurOcrText>;
-      meanConfidence: number;
-    } | null = null;
     let combinedRawText = primaryRes.data.text || "";
 
-    // Run guilloche-cleaned pass whenever any primary field is still missing
+    // Stage 2: Full-panel guilloche-cleaned pass whenever any primary field is missing or low-confidence
     if (!primaryComplete) {
-      onProgress?.(55);
+      onProgress?.(50);
       const fullRes = await worker.recognize(
         fullMeta.dataUrl || imageDataUrl,
         undefined,
@@ -484,10 +546,8 @@ export async function runLocalTesseractOcr(
         typeof fullRes.data.confidence === "number"
           ? fullRes.data.confidence
           : primaryConf;
-      fullPass = {
-        result: parseSuratUkurOcrText(fullRes.data.text || "", fullConf),
-        meanConfidence: fullConf,
-      };
+      const fullParsed = parseSuratUkurOcrText(fullRes.data.text || "", fullConf);
+      collectedPasses.push({ result: fullParsed, meanConfidence: fullConf });
       combinedRawText = `${combinedRawText}\n---FULL---\n${fullRes.data.text || ""}`;
       const fullWords = extractNormalizedWordsFromBlocks(
         fullRes.data.blocks,
@@ -495,7 +555,7 @@ export async function runLocalTesseractOcr(
       );
       // Only cache full-page word coordinates when fullMeta covered the entire page (0..1 x 0..1);
       // wide spreads & top-cropped passes let extractSearchableOcrWords index 100% of the sheet on export.
-      if (fullWords.length > 0 && !isWideSpread) {
+      if (fullWords.length > ocrWords.length && !isWideSpread) {
         ocrWords = fullWords;
       }
     } else if (!isWideSpread) {
@@ -503,53 +563,116 @@ export async function runLocalTesseractOcr(
       ocrWords = [];
     }
 
-    let mergedOutcome = mergeMultiPassOcrResults(
-      { result: primaryParsed, meanConfidence: primaryConf },
-      fullPass,
-    );
+    let mergedOutcome = ensembleMultiPassOcrResults(collectedPasses);
 
-    // Focused high-res sparse pass on top header boxes / SU title block when any key field is still missing
-    const stillMissingCritical =
+    // Stage 3: High-zoom top header & BPN box grid strip (with horizontal/vertical box-line suppression + sharpen)
+    const needHeaderFocus =
       !mergedOutcome.extraction.nomor_su_raw ||
       !mergedOutcome.extraction.tahun_su ||
+      !mergedOutcome.extraction.kode_jenis_hak_huruf ||
       !mergedOutcome.extraction.nomor_hak_raw ||
-      !mergedOutcome.extraction.kecamatan_raw ||
-      !mergedOutcome.extraction.kelurahan_raw ||
-      !mergedOutcome.extraction.nib_terdeteksi;
-    if (stillMissingCritical) {
-      onProgress?.(82);
-      const sparseCrop = isWideSpread
-        ? { x0: 0.46, x1: 1, y0: 0.04, y1: 0.62 }
-        : { x0: 0, x1: 1, y0: 0, y1: 0.58 };
-      const sparseMeta = isWideSpread
-        ? buildSmoothOcrCanvas(img, sparseCrop)
-        : buildEnhancedOcrCanvas(img, sparseCrop);
+      !mergedOutcome.extraction.nib_terdeteksi ||
+      mergedOutcome.extraction.confidence.nomor_hak < 0.85 ||
+      mergedOutcome.extraction.confidence.nomor_su < 0.85;
+    if (needHeaderFocus) {
+      onProgress?.(68);
+      const panelX = isWideSpread ? { x0: 0.49, x1: 1 } : { x0: 0, x1: 1 };
+      const headerStrip = buildEnhancedOcrCanvas(
+        img,
+        { ...panelX, y0: 0.01, y1: 0.36 },
+        { minLongSide: 2100, maxLongSide: 2700, suppressGridLines: true },
+      );
       await worker.setParameters({
         tessedit_pageseg_mode: PSM.SPARSE_TEXT,
         preserve_interword_spaces: "1",
         user_defined_dpi: "300",
       });
-      const sparseRes = await worker.recognize(
-        sparseMeta.dataUrl || primaryMeta.dataUrl || imageDataUrl,
+      const headerRes = await worker.recognize(
+        headerStrip.dataUrl || primaryMeta.dataUrl || imageDataUrl,
         undefined,
         { text: true },
       );
-      const sparseConf =
-        typeof sparseRes.data.confidence === "number"
-          ? sparseRes.data.confidence
+      const headerConf =
+        typeof headerRes.data.confidence === "number"
+          ? headerRes.data.confidence
           : mergedOutcome.meanConfidence;
-      const sparseParsed = parseSuratUkurOcrText(
-        sparseRes.data.text || "",
-        sparseConf,
+      const headerParsed = parseSuratUkurOcrText(
+        headerRes.data.text || "",
+        headerConf,
       );
-      combinedRawText = `${combinedRawText}\n---SPARSE---\n${sparseRes.data.text || ""}`;
-      mergedOutcome = mergeMultiPassOcrResults(
-        {
-          result: mergedOutcome.extraction,
-          meanConfidence: mergedOutcome.meanConfidence,
-        },
-        { result: sparseParsed, meanConfidence: sparseConf },
+      collectedPasses.push({ result: headerParsed, meanConfidence: headerConf });
+      combinedRawText = `${combinedRawText}\n---HEADER-BOX---\n${headerRes.data.text || ""}`;
+      mergedOutcome = ensembleMultiPassOcrResults(collectedPasses);
+
+      // Soft-knee fallback on top box strip if Nomor Hak or NIB still eluded thresholded grid cleaning
+      if (!mergedOutcome.extraction.nomor_hak_raw || !mergedOutcome.extraction.nib_terdeteksi) {
+        onProgress?.(78);
+        const smoothHeaderStrip = buildEnhancedOcrCanvas(
+          img,
+          { ...panelX, y0: 0.01, y1: 0.3 },
+          { minLongSide: 2100, maxLongSide: 2600, suppressGridLines: true, softKnee: true },
+        );
+        const smoothRes = await worker.recognize(
+          smoothHeaderStrip.dataUrl || headerStrip.dataUrl || imageDataUrl,
+          undefined,
+          { text: true },
+        );
+        const smoothConf =
+          typeof smoothRes.data.confidence === "number"
+            ? smoothRes.data.confidence
+            : mergedOutcome.meanConfidence;
+        collectedPasses.push({
+          result: parseSuratUkurOcrText(smoothRes.data.text || "", smoothConf),
+          meanConfidence: smoothConf,
+        });
+        combinedRawText = `${combinedRawText}\n---HEADER-SMOOTH---\n${smoothRes.data.text || ""}`;
+        mergedOutcome = ensembleMultiPassOcrResults(collectedPasses);
+      }
+    }
+
+    // Stage 4: High-zoom SU Title + Lokasi (Kecamatan/Kelurahan) block when SU/region still missing or unverified
+    const kecDictOk = mergedOutcome.extraction.kecamatan_raw
+      ? matchWilayahKecamatan(mergedOutcome.extraction.kecamatan_raw).similarity >= 0.88
+      : false;
+    const kelDictOk = mergedOutcome.extraction.kelurahan_raw
+      ? matchWilayahKelurahan(
+          mergedOutcome.extraction.kelurahan_raw,
+          mergedOutcome.extraction.kecamatan_raw ?? undefined,
+        ).similarity >= 0.88
+      : false;
+    const needRegionFocus =
+      !mergedOutcome.extraction.nomor_su_raw ||
+      !mergedOutcome.extraction.tahun_su ||
+      !kecDictOk ||
+      !kelDictOk;
+    if (needRegionFocus) {
+      onProgress?.(90);
+      const panelX = isWideSpread ? { x0: 0.49, x1: 1 } : { x0: 0, x1: 1 };
+      const wilayahStrip = buildEnhancedOcrCanvas(
+        img,
+        { ...panelX, y0: 0.14, y1: 0.56 },
+        { minLongSide: 2200, maxLongSide: 2700, softKnee: true },
       );
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+        preserve_interword_spaces: "1",
+        user_defined_dpi: "300",
+      });
+      const wilayahRes = await worker.recognize(
+        wilayahStrip.dataUrl || primaryMeta.dataUrl || imageDataUrl,
+        undefined,
+        { text: true },
+      );
+      const wilayahConf =
+        typeof wilayahRes.data.confidence === "number"
+          ? wilayahRes.data.confidence
+          : mergedOutcome.meanConfidence;
+      collectedPasses.push({
+        result: parseSuratUkurOcrText(wilayahRes.data.text || "", wilayahConf),
+        meanConfidence: wilayahConf,
+      });
+      combinedRawText = `${combinedRawText}\n---WILAYAH-ZOOM---\n${wilayahRes.data.text || ""}`;
+      mergedOutcome = ensembleMultiPassOcrResults(collectedPasses);
     }
 
     onProgress?.(100);

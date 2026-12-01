@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#18181F" />
+      <stop offset="1" stop-color="#0D0D11" />
+    </linearGradient>
+    <linearGradient id="beam" x1="10" y1="34" x2="54" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C3AED" stop-opacity="0" />
+      <stop offset="0.2" stop-color="#8B5CF6" />
+      <stop offset="0.5" stop-color="#C4B5FD" />
+      <stop offset="0.8" stop-color="#8B5CF6" />
+      <stop offset="1" stop-color="#7C3AED" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- App badge base -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="#5E17EB" stroke-width="2.5" />
+
+  <!-- Corner crop reticles representing precision perspective scanner -->
+  <path d="M12 18V12H18" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M46 12H52V18" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M12 46V52H18" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M46 52H52V46" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Physical Surat Ukur paper sheet -->
+  <path d="M19 14H39L46 21V50H19V14Z" fill="#FAFAF8" />
+  <path d="M39 14V21H46L39 14Z" fill="#DDD6FE" />
+
+  <!-- Mini SU header lines -->
+  <rect x="23" y="19" width="12" height="2.4" rx="1.2" fill="#111114" />
+  <rect x="23" y="23.5" width="9" height="1.8" rx="0.9" fill="#9CA3AF" />
+
+  <!-- Land parcel polygon (Peta Bidang) inside Surat Ukur -->
+  <polygon points="24,31 40,29 42,43 26,45" fill="#EDE9FE" stroke="#5E17EB" stroke-width="2.2" stroke-linejoin="round" />
+  <circle cx="24" cy="31" r="1.9" fill="#FACC15" stroke="#111114" stroke-width="1" />
+  <circle cx="40" cy="29" r="1.9" fill="#FACC15" stroke="#111114" stroke-width="1" />
+  <circle cx="42" cy="43" r="1.9" fill="#FACC15" stroke="#111114" stroke-width="1" />
+  <circle cx="26" cy="45" r="1.9" fill="#FACC15" stroke="#111114" stroke-width="1" />
+
+  <!-- Active optical scanner laser sweep -->
+  <rect x="10" y="34.5" width="44" height="3.2" rx="1.6" fill="url(#beam)" />
+</svg>

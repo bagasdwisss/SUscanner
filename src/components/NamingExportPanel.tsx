@@ -44,6 +44,7 @@ import {
   validateHakRegionCrossCheck,
   type LearnedWilayahCodeMapping,
 } from "@/lib/wilayah-dict";
+import { formatBytes } from "@/lib/session-history";
 import type {
   AiEngineSource,
   AiStatus,
@@ -83,6 +84,7 @@ interface NamingExportPanelProps {
   warnings: string[];
   pdfQuality: PdfQualityPreset;
   onChangePdfQuality: (q: PdfQualityPreset) => void;
+  estimatedPdfSizes?: Record<PdfQualityPreset, number>;
   pdfOrientation?: PdfOrientationMode;
   onChangePdfOrientation?: (mode: PdfOrientationMode) => void;
   isGeneratingPdf: boolean;
@@ -190,6 +192,7 @@ export function NamingExportPanel({
   warnings,
   pdfQuality,
   onChangePdfQuality,
+  estimatedPdfSizes,
   pdfOrientation = "landscape-ccw",
   onChangePdfOrientation,
   isGeneratingPdf,
@@ -1435,7 +1438,7 @@ export function NamingExportPanel({
         <div className="nb-card flex flex-col gap-3 bg-white p-4 sm:p-5">
           <div className="flex flex-col gap-1">
             <label htmlFor={qualityId} className="nb-micro text-[#111114]">
-              Tingkat Resolusi PDF (Semua Tetap Jernih)
+              Estimasi Ukuran &amp; Kualitas PDF
             </label>
             <select
               id={qualityId}
@@ -1447,15 +1450,18 @@ export function NamingExportPanel({
               className="su-control w-full rounded-xl px-3 py-2 text-sm font-semibold"
             >
               <option value="compact">
-                Rendah (1750px · ukuran ringan, teks tetap jernih)
+                Rendah (Estimasi ~{formatBytes(estimatedPdfSizes?.compact ?? 340_000)})
               </option>
               <option value="standard">
-                Sedang (2250px · seimbang &amp; jernih)
+                Sedang (Estimasi ~{formatBytes(estimatedPdfSizes?.standard ?? 780_000)})
               </option>
               <option value="high">
-                Tinggi (Otomatis · 2800px paling jernih untuk Unduh &amp; Drive)
+                Tinggi · HD Asli (Estimasi ~{formatBytes(estimatedPdfSizes?.high ?? 1_850_000)})
               </option>
             </select>
+            <span className="text-[11px] font-medium text-[#4B5563]">
+              Estimasi ukuran mengikuti foto saat ini (khusus upload Drive otomatis menyesuaikan bila melebihi 2,85 MB).
+            </span>
           </div>
 
           <div className="flex flex-col gap-1">

@@ -70,7 +70,11 @@ import {
   sanitizeCustomFilename,
   sanitizeDigits,
 } from "@/lib/su-formatter";
-import { generateSuPdf, triggerPdfDownload } from "@/lib/pdf-generator";
+import {
+  estimatePdfPresetSizes,
+  generateSuPdf,
+  triggerPdfDownload,
+} from "@/lib/pdf-generator";
 import { splitMultiPagePdfToImageFiles } from "@/lib/pdf-splitter";
 import {
   extractSearchableOcrWords,
@@ -1800,6 +1804,15 @@ export function SuScannerApp() {
   const hasWorkspace = Boolean(page1 || page2);
   const activePage = activeTab === "page1" ? page1 : page2;
   const loadedPagesCount = (page1 ? 1 : 0) + (page2 ? 1 : 0);
+  const estimatedPdfSizes = estimatePdfPresetSizes(
+    [page1, page2]
+      .filter((p): p is ScannedPageState => Boolean(p?.processedDataUrl))
+      .map((p) => ({
+        dataUrl: p.processedDataUrl,
+        width: p.processedWidth,
+        height: p.processedHeight,
+      })),
+  );
   const aiPct = Math.min(
     100,
     Math.round(
@@ -2162,6 +2175,7 @@ export function SuScannerApp() {
                 warnings={warnings}
                 pdfQuality={pdfQuality}
                 onChangePdfQuality={setPdfQuality}
+                estimatedPdfSizes={estimatedPdfSizes}
                 pdfOrientation={pdfOrientation}
                 onChangePdfOrientation={(mode) => {
                   setPdfOrientation(mode);

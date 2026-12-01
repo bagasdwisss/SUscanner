@@ -20,6 +20,7 @@ import {
 } from "./su-formatter.ts";
 import { suExtractionZodSchema } from "./su-prompt.ts";
 import {
+  ensembleMultiPassOcrResults,
   mergeMultiPassOcrResults,
   parseSuratUkurOcrText,
 } from "./local-ocr-parser.ts";
@@ -1600,5 +1601,70 @@ describe("Confidence Calibration, 2-Panel Daftar Isian 207 OCR, and Overhead Rec
       assert.equal(rekapSemua.rows.length, 2);
       assert.equal(rekapSemua.rows[1][12], "https://drive.google.com/file/d/v2/view");
     }
+  });
+
+  it("deepens local OCR recovery (split-line stamp Hak, boxed d->0 repair, slash-garble SU, cross-inferred Kecamatan, and multi-pass consensus)", () => {
+    // 1. Split-line HAK MILIK above Nomor hak, boxed 'd'->'0' repair, slash-garble SU, and missing Kecamatan inferred from Tanjung Sari + 02.01.10.02
+    const trickyText = `
+      02.01.1d.02.1.01488
+      HAK MILIK
+      Nomor hak : 1488
+      SURAT UKUR
+      616 I TANJUNG SARI | 1998
+      Telah Dialihmediakan 07/12/2023 100/SP-UP/2023
+      Desa / Kelurahan : TANJUNG SARI
+      Luas : 872.- m2
+    `;
+    const parsed = parseSuratUkurOcrText(trickyText, 78);
+    assert.equal(parsed.nomor_su_raw, "616");
+    assert.equal(parsed.tahun_su, "1998");
+    assert.equal(parsed.kode_jenis_hak_huruf, "M");
+    assert.equal(parsed.nomor_hak_raw, "01488");
+    assert.equal(parsed.kelurahan_raw, "Tanjung Sari");
+    assert.equal(parsed.kecamatan_raw, "Medan Selayang");
+
+    // 2. Consensus ensemble across 4 anatomical ROI passes rejects 1 noisy hallucination
+    const p1 = parseSuratUkurOcrText("SURAT UKUR\nNomor: 71/Tanjung Sari/2000\nKecamatan: Medan Johor", 72);
+    const p2 = parseSuratUkurOcrText("SURAT UKUR\n02.01.10.02.1.02095\nNIB : 02374", 75);
+    const p3 = parseSuratUkurOcrText("SURAT UKUR\nNomor: 71/Tanjung Sari/2000\nKecamatan: Medan Selayang\nDesa/Kelurahan: Tanjung Sari", 81);
+    const p4 = parseSuratUkurOcrText("02.01.10.02.1.02095\nKecamatan: Medan Selayang\nNomor: 71/Tanjung Sari/2000", 80);
+
+    const ensemble = ensembleMultiPassOcrResults([
+      { result: p1, meanConfidence: 72 },
+      { result: p2, meanConfidence: 75 },
+      { result: p3, meanConfidence: 81 },
+      { result: p4, meanConfidence: 80 },
+    ]);
+    assert.equal(ensemble.extraction.nomor_su_raw, "71");
+    assert.equal(ensemble.extraction.tahun_su, "2000");
+    assert.equal(ensemble.extraction.nomor_hak_raw, "02095");
+    assert.equal(ensemble.extraction.nib_terdeteksi, "02374");
+    assert.equal(ensemble.extraction.kecamatan_raw, "Medan Selayang");
+    assert.equal(ensemble.extraction.kelurahan_raw, "Tanjung Sari");
+
+    // 3. Half-line drifted wilayah (Kotamadya row holding Medan Selayang, Kecamatan row holding Tanj Sari),
+    //    split-label noise rejection ("Kec. anuaian"), dot-noise NIB ("00.10.10.91.00700") rejection,
+    //    and Indonesian written-out ("terbilang") area fallback.
+    const driftedRealOcr = `
+      SURAT UKUR
+      Nomor hak : 1488
+      kebupatean/ Kotamadya : MEDAN. SELAKANGu...
+      Kecamatan : ... TANJ SARI.
+      Luas : B7Ze- G4 (delapanratus tujuhpuluh dua meter persegi)
+      00raner0.eern0ae0 0010109100 700
+    `;
+    const driftedParsed = parseSuratUkurOcrText(driftedRealOcr, 72);
+    assert.equal(driftedParsed.kecamatan_raw, "Medan Selayang");
+    assert.equal(driftedParsed.kelurahan_raw, "Tanjung Sari");
+    assert.equal(driftedParsed.luas_tanah, "872 m2");
+    assert.equal(driftedParsed.nib_terdeteksi, null);
+
+    const anuaianNoise = parseSuratUkurOcrText("Kec. anuaian\nLuas : seratus tigapuluh delapan meter persegi", 60);
+    assert.equal(anuaianNoise.kecamatan_raw, null);
+    assert.equal(anuaianNoise.luas_tanah, "138 m2");
+
+    // 4. Verify custom SVG browser icon exists & is valid vector SVG
+    const iconSvg = readFileSync(new URL("../app/icon.svg", import.meta.url), "utf8");
+    assert.ok(iconSvg.includes("<svg") && iconSvg.includes("</svg>"));
   });
 });

@@ -128,7 +128,7 @@ export async function normalizeUploadedImage(file: File): Promise<{
     mimeType = "image/jpeg";
   }
 
-  const MAX_SOURCE_SIDE = 3200;
+  const MAX_SOURCE_SIDE = 4096;
 
   if (typeof createImageBitmap === "function") {
     try {
@@ -159,7 +159,7 @@ export async function normalizeUploadedImage(file: File): Promise<{
                 ? resolve(b)
                 : reject(new Error("Gagal mengonversi gambar sumber.")),
             "image/jpeg",
-            0.96,
+            0.97,
           );
         });
         return {
@@ -200,7 +200,7 @@ export async function normalizeUploadedImage(file: File): Promise<{
         (b) =>
           b ? resolve(b) : reject(new Error("Gagal mengonversi gambar sumber.")),
         "image/jpeg",
-        0.94,
+        0.96,
       );
     });
     return {
@@ -666,8 +666,8 @@ export async function processDocumentPage(params: {
     filter,
     brightness,
     contrast,
-    maxOutputSide = 2800,
-    jpegQuality = 0.94,
+    maxOutputSide = 3800,
+    jpegQuality = 0.96,
   } = params;
 
   const rotatedCanvas = await renderRotatedCanvas(rawUrl, rotation);
@@ -713,7 +713,8 @@ export async function processDocumentPage(params: {
       srcW,
       srcH,
     );
-    const scale = Math.min(1, maxOutputSide / Math.max(estW, estH));
+    const warpMaxSide = Math.min(maxOutputSide, 3400);
+    const scale = Math.min(1, warpMaxSide / Math.max(estW, estH));
     const dstW = Math.max(64, Math.round(estW * scale));
     const dstH = Math.max(64, Math.round(estH * scale));
 
