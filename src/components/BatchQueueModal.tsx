@@ -931,9 +931,9 @@ export function BatchQueueModal({
             type="button"
             disabled={isBuildingZip || items.length === 0}
             onClick={() => void handleDownloadBatchZip()}
-            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3.5 py-2 text-xs text-[#111114] hover:bg-[#F9FAFB] disabled:opacity-50"
+            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-4 py-2 text-xs text-[#242140] hover:bg-[#E8E8FA]/50 disabled:opacity-50"
           >
-            <Archive className="h-4 w-4 text-[#5E17EB]" aria-hidden="true" />
+            <Archive className="h-4 w-4 text-[#242140]" aria-hidden="true" />
             {isBuildingZip ? "Mengemas ZIP…" : "Unduh Backup ZIP"}
           </button>
           <button
@@ -1070,7 +1070,7 @@ export function BatchQueueModal({
         </div>
 
         {isIngesting && ingestMessage ? (
-          <div className="nb-card flex items-center gap-3 border-[#DDD6FE] bg-[#F5F3FF] px-4 py-3 text-xs font-semibold text-[#4C0FD1]">
+          <div className="nb-card flex items-center gap-3 border-[#C7C8F2] bg-[#E8E8FA] px-4 py-3 text-xs font-semibold text-[#242140]">
             <Scissors className="h-4 w-4 shrink-0 animate-pulse" aria-hidden="true" />
             <span>{ingestMessage}</span>
           </div>
@@ -1078,7 +1078,7 @@ export function BatchQueueModal({
 
         {/* Filter Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E5E7EB] bg-white p-1 text-xs">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E4E5F0] bg-white p-1 text-xs">
             {(
               [
                 { id: "all", label: `Semua (${items.length})` },
@@ -1100,10 +1100,10 @@ export function BatchQueueModal({
                 key={t.id}
                 type="button"
                 onClick={() => setFilterTab(t.id)}
-                className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                className={`rounded-full px-3.5 py-1 font-semibold transition-colors ${
                   filterTab === t.id
-                    ? "bg-[#5E17EB] text-white"
-                    : "text-[#4B5563] hover:bg-[#F6F7F9]"
+                    ? "bg-[#242140] text-white"
+                    : "text-[#5E5E6E] hover:bg-[#E8E8FA]/60 hover:text-[#242140]"
                 }`}
               >
                 {t.label}
@@ -1111,7 +1111,7 @@ export function BatchQueueModal({
             ))}
           </div>
 
-          <span className="text-xs font-medium text-[#4B5563]">
+          <span className="text-xs font-medium text-[#5E5E6E]">
             PDF multi-halaman dipecah otomatis via `pdfjs-dist` (hingga 120 halaman per berkas).
           </span>
         </div>
@@ -1119,13 +1119,13 @@ export function BatchQueueModal({
         {/* Queue Rows */}
         {visibleItems.length === 0 ? (
           <div className="nb-card bg-white p-8 text-center">
-            <Layers className="mx-auto h-9 w-9 text-[#5E17EB]" aria-hidden="true" />
-            <p className="mt-2.5 text-sm font-bold text-[#111114]">
+            <Layers className="mx-auto h-9 w-9 text-[#242140]" aria-hidden="true" />
+            <p className="mt-2.5 text-sm font-bold text-[#121217]">
               {items.length === 0
                 ? "Belum ada berkas di antrean batch"
                 : "Tidak ada item di kategori filter ini"}
             </p>
-            <p className="mt-1 text-xs text-[#4B5563]">
+            <p className="mt-1 text-xs text-[#5E5E6E]">
               Klik <strong>Pilih Banyak Foto / File PDF Massal</strong> untuk memasukkan puluhan foto SU sekaligus atau memecah 1 file PDF scanner kantor.
             </p>
           </div>
@@ -1137,12 +1137,12 @@ export function BatchQueueModal({
               const previewName = buildStandardFilename(it.fields);
               const statusTone =
                 it.status === "uploaded"
-                  ? "border-[#A7F3D0] bg-[#ECFDF5]"
+                  ? "border-[#BBF7D0] bg-[#DCFCE7]/50"
                   : it.status === "error" || !val.valid
-                    ? "border-[#FECDD3] bg-[#FFF1F2]/60"
+                    ? "border-[#FECACA] bg-[#FEE2E2]/50"
                     : it.status === "needs-review" || it.warnings.length > 0
-                      ? "border-[#FDE68A] bg-[#FFFBEB]/60"
-                      : "border-[#E5E7EB] bg-white";
+                      ? "border-[#FDE68A] bg-[#FEF3C7]/60"
+                      : "border-[#E4E5F0] bg-white";
 
               return (
                 <div
@@ -1151,30 +1151,30 @@ export function BatchQueueModal({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="nb-pill bg-white font-mono">
+                      <span className="tabular-nums nb-pill bg-white font-mono">
                         #{allIdx + 1} · {it.page2ProcessedUrl ? "2 HAL" : "1 HAL"}
                       </span>
-                      <span className="max-w-[200px] truncate font-mono text-xs font-bold text-[#111114]">
+                      <span className="max-w-[200px] truncate font-mono text-xs font-bold text-[#121217]">
                         {it.page1FileName}
                         {it.page2FileName ? ` + ${it.page2FileName}` : ""}
                       </span>
                       {it.status === "processing" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#5E17EB]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E8E8FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#242140]">
                           <RefreshCw className="h-3 w-3 animate-spin" />
                           Memproses…
                         </span>
                       ) : it.status === "uploaded" ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
                           <CheckCircle2 className="h-3 w-3" />
                           Terunggah
                         </span>
                       ) : it.status === "ready" && val.valid ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#065F46]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
                           <Sparkles className="h-3 w-3" />
                           Siap Upload
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-bold text-[#92400E]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold text-[#92400E]">
                           <AlertTriangle className="h-3 w-3" />
                           Perlu Cek
                         </span>
@@ -1188,7 +1188,7 @@ export function BatchQueueModal({
                         <button
                           type="button"
                           onClick={() => mergeWithPrevious(allIdx)}
-                          className="nb-btn-sm inline-flex items-center gap-1 bg-white px-2.5 py-1 text-[11px] text-[#5E17EB]"
+                          className="nb-btn-sm inline-flex items-center gap-1 bg-white px-3 py-1 text-[11px] text-[#242140]"
                           title="Jadikan gambar ini sebagai Halaman 2 (Peta Bidang) untuk item sebelumnya"
                         >
                           <Link2 className="h-3 w-3" />
@@ -1337,8 +1337,8 @@ export function BatchQueueModal({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#4B5563]">
-                      <FileText className="h-3 w-3 text-[#5E17EB]" />
+                    <span className="tabular-nums inline-flex items-center gap-1 font-mono font-semibold text-[#5E5E6E]">
+                      <FileText className="h-3 w-3 text-[#242140]" />
                       {previewName}
                     </span>
                     {it.errorMessage ? (

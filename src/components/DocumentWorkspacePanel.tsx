@@ -535,7 +535,7 @@ export function DocumentWorkspacePanel({
           role="tablist"
           aria-label="Pilih Halaman Surat Ukur"
           {...tablistFocusgroupProps}
-          className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full bg-[#F6F7F9] p-1"
+          className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#E4E5F0] bg-[#E8E8FA]/75 p-1"
         >
           <button
             ref={tab1Ref}
@@ -546,14 +546,14 @@ export function DocumentWorkspacePanel({
             {...tab1FocusProps}
             onClick={() => handleTabSwitch("page1")}
             onKeyDown={(e) => handleTabKeyDown(e, "page1")}
-            className="su-tab inline-flex min-h-9 flex-none items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3 py-1.5 text-xs font-semibold text-[#4B5563] transition-colors hover:text-[#111114] sm:gap-2 sm:px-3.5 sm:text-sm"
+            className="su-tab inline-flex min-h-9 flex-none items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3 py-1.5 text-xs font-semibold text-[#5E5E6E] transition-colors hover:text-[#121217] sm:gap-2 sm:px-3.5 sm:text-sm"
           >
             <span>Hal 1 · Data SU</span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+              className={`tabular-nums rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
                 activeTab === "page1"
-                  ? "bg-[#5E17EB]/10 text-[#5E17EB]"
-                  : "border border-[#E5E7EB] bg-white text-[#4B5563]"
+                  ? "bg-[#242140] text-white"
+                  : "border border-[#E4E5F0] bg-white text-[#5E5E6E]"
               }`}
             >
               {getOrientationBadge(page1)}
@@ -569,14 +569,14 @@ export function DocumentWorkspacePanel({
             {...tab2FocusProps}
             onClick={() => handleTabSwitch("page2")}
             onKeyDown={(e) => handleTabKeyDown(e, "page2")}
-            className="su-tab inline-flex min-h-9 flex-none items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3 py-1.5 text-xs font-semibold text-[#4B5563] transition-colors hover:text-[#111114] sm:gap-2 sm:px-3.5 sm:text-sm"
+            className="su-tab inline-flex min-h-9 flex-none items-center gap-1.5 rounded-full border border-transparent bg-transparent px-3 py-1.5 text-xs font-semibold text-[#5E5E6E] transition-colors hover:text-[#121217] sm:gap-2 sm:px-3.5 sm:text-sm"
           >
             <span>Hal 2 · Peta Bidang</span>
             <span
-              className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+              className={`tabular-nums rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
                 activeTab === "page2"
-                  ? "bg-[#5E17EB]/10 text-[#5E17EB]"
-                  : "border border-[#E5E7EB] bg-white text-[#4B5563]"
+                  ? "bg-[#242140] text-white"
+                  : "border border-[#E4E5F0] bg-white text-[#5E5E6E]"
               }`}
             >
               {getOrientationBadge(page2)}
@@ -588,15 +588,15 @@ export function DocumentWorkspacePanel({
           type="button"
           onClick={onSwapPages}
           disabled={!page1 && !page2}
-          className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111114] hover:bg-[#F9FAFB] disabled:opacity-50"
+          className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#242140] hover:bg-[#E8E8FA]/55 disabled:opacity-50"
         >
           <ArrowLeftRight
             ref={topSwapIconRef}
-            className="h-3.5 w-3.5 text-[#5E17EB]"
+            className="h-3.5 w-3.5 text-[#242140]"
             aria-hidden="true"
           />
           <span>Tukar Hal 1 &amp; 2</span>
-          <kbd className="hidden rounded border border-[#E5E7EB] bg-[#F6F7F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4B5563] sm:inline">
+          <kbd className="hidden rounded-full border border-[#E4E5F0] bg-[#F6F6F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5E5E6E] sm:inline">
             S
           </kbd>
         </button>
@@ -611,20 +611,20 @@ export function DocumentWorkspacePanel({
                 type="button"
                 onClick={() => onRotateActive(-90)}
                 disabled={activePage.isProcessing}
-                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#111114] hover:bg-[#F6F7F9] disabled:opacity-50"
+                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3 py-1.5 text-xs text-[#121217] hover:bg-[#F6F6F9] disabled:opacity-50"
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCcw className="h-3.5 w-3.5 text-[#5E5E6E]" aria-hidden="true" />
                 -90°
               </button>
               <button
                 type="button"
                 onClick={() => onRotateActive(90)}
                 disabled={activePage.isProcessing}
-                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#111114] hover:bg-[#F6F7F9] disabled:opacity-50"
+                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3 py-1.5 text-xs text-[#121217] hover:bg-[#F6F6F9] disabled:opacity-50"
               >
-                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCw className="h-3.5 w-3.5 text-[#5E5E6E]" aria-hidden="true" />
                 +90°
-                <kbd className="hidden rounded bg-[#F6F7F9] px-1 font-mono text-[10px] font-semibold text-[#4B5563] sm:inline">
+                <kbd className="hidden rounded-full bg-[#F6F6F9] px-1.5 font-mono text-[10px] font-semibold text-[#5E5E6E] sm:inline">
                   R
                 </kbd>
               </button>
@@ -633,7 +633,7 @@ export function DocumentWorkspacePanel({
                 onClick={onAutoCropActive}
                 disabled={activePage.isProcessing}
                 title="Deteksi otomatis 4 sudut kertas dan potong rapat dari ujung ke ujung dokumen"
-                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1.5 text-xs font-semibold text-[#4C0FD1] hover:bg-[#EDE9FE] disabled:opacity-50"
+                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 border-[#C7C8F2] bg-[#E8E8FA] px-3.5 py-1.5 text-xs font-semibold text-[#242140] hover:bg-[#D9DBF8] disabled:opacity-50"
               >
                 <Scan className="h-3.5 w-3.5" aria-hidden="true" />
                 Auto-Crop
@@ -642,9 +642,9 @@ export function DocumentWorkspacePanel({
                 type="button"
                 onClick={onOpenManualCrop}
                 disabled={activePage.isProcessing}
-                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3 py-1.5 text-xs text-[#111114] hover:bg-[#F6F7F9] disabled:opacity-50"
+                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3.5 py-1.5 text-xs text-[#121217] hover:bg-[#F6F6F9] disabled:opacity-50"
               >
-                <Crop className="h-3.5 w-3.5" aria-hidden="true" />
+                <Crop className="h-3.5 w-3.5 text-[#242140]" aria-hidden="true" />
                 Atur Sudut Crop
               </button>
 
@@ -664,17 +664,17 @@ export function DocumentWorkspacePanel({
               <button
                 type="button"
                 onClick={() => replaceInputRef.current?.click()}
-                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#111114] hover:bg-[#F6F7F9]"
+                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3 py-1.5 text-xs text-[#121217] hover:bg-[#F6F6F9]"
               >
-                <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <FolderOpen className="h-3.5 w-3.5 text-[#5E5E6E]" aria-hidden="true" />
                 Ganti File
               </button>
               <button
                 type="button"
                 onClick={() => onOpenCamera(activeTab)}
-                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#111114] hover:bg-[#F6F7F9]"
+                className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3 py-1.5 text-xs text-[#121217] hover:bg-[#F6F6F9]"
               >
-                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                <Camera className="h-3.5 w-3.5 text-[#5E5E6E]" aria-hidden="true" />
                 Kamera
               </button>
             </div>
@@ -682,7 +682,7 @@ export function DocumentWorkspacePanel({
             <div
               role="group"
               aria-label="Filter Pemindaian Dokumen"
-              className="flex flex-wrap items-center gap-1 rounded-full border border-[#E5E7EB] bg-[#F6F7F9] p-1"
+              className="flex flex-wrap items-center gap-1 rounded-full border border-[#E4E5F0] bg-[#F6F6F9] p-1"
             >
               {FILTER_OPTIONS.map((f) => {
                 const selected = activePage.filter === f.id;
@@ -695,8 +695,8 @@ export function DocumentWorkspacePanel({
                     onClick={() => onFilterChange(f.id)}
                     className={`inline-flex min-h-8 items-center rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                       selected
-                        ? "bg-[#0E0E10] text-white shadow-xs"
-                        : "bg-transparent text-[#4B5563] hover:bg-white hover:text-[#111114]"
+                        ? "bg-[#242140] text-white shadow-xs"
+                        : "bg-transparent text-[#5E5E6E] hover:bg-white hover:text-[#121217]"
                     }`}
                   >
                     {f.label}
@@ -706,15 +706,15 @@ export function DocumentWorkspacePanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[#E5E7EB] bg-[#F6F7F9] px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[16px] border border-[#E4E5F0] bg-[#F6F6F9] px-3.5 py-2.5 text-xs">
             <div className="flex w-full items-center gap-2 sm:min-w-[180px] sm:flex-1">
               <SlidersHorizontal
-                className="h-3.5 w-3.5 shrink-0 text-[#4B5563]"
+                className="h-3.5 w-3.5 shrink-0 text-[#242140]"
                 aria-hidden="true"
               />
               <label
                 htmlFor={`brightness-${activeTab}`}
-                className="nb-micro w-20 shrink-0 text-[#111114]"
+                className="nb-micro w-20 shrink-0 text-[#5E5E6E]"
               >
                 Kecerahan
               </label>
@@ -730,7 +730,7 @@ export function DocumentWorkspacePanel({
                 }
                 className="h-2 w-full cursor-pointer"
               />
-              <span className="w-9 text-right font-mono font-bold text-[#111114]">
+              <span className="tabular-nums w-9 text-right font-mono font-bold text-[#121217]">
                 {activePage.brightness > 0
                   ? `+${activePage.brightness}`
                   : activePage.brightness}
@@ -740,7 +740,7 @@ export function DocumentWorkspacePanel({
             <div className="flex w-full items-center gap-2 sm:min-w-[180px] sm:flex-1">
               <label
                 htmlFor={`contrast-${activeTab}`}
-                className="nb-micro w-16 shrink-0 text-[#111114]"
+                className="nb-micro w-16 shrink-0 text-[#5E5E6E]"
               >
                 Kontras
               </label>
@@ -759,7 +759,7 @@ export function DocumentWorkspacePanel({
                 }
                 className="h-2 w-full cursor-pointer"
               />
-              <span className="w-9 text-right font-mono font-bold text-[#111114]">
+              <span className="tabular-nums w-9 text-right font-mono font-bold text-[#121217]">
                 {activePage.contrast > 0
                   ? `+${activePage.contrast}`
                   : activePage.contrast}
@@ -770,7 +770,7 @@ export function DocumentWorkspacePanel({
               <button
                 type="button"
                 onClick={onResetAdjustments}
-                className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111114] hover:bg-[#F9FAFB]"
+                className="rounded-full border border-[#E4E5F0] bg-white px-3 py-1 text-[11px] font-semibold text-[#242140] hover:bg-[#E8E8FA]"
               >
                 Reset
               </button>
@@ -785,53 +785,99 @@ export function DocumentWorkspacePanel({
         role="tabpanel"
         aria-labelledby={activeTab === "page1" ? "tab-page1" : "tab-page2"}
         tabIndex={0}
-        className="nb-card su-drafting-stage relative flex min-h-[280px] flex-1 flex-col items-center justify-center overflow-hidden p-3 pt-12 sm:min-h-[420px] sm:p-4 sm:pt-11 xl:min-h-[480px]"
+        className="su-drafting-stage relative flex min-h-[290px] flex-1 flex-col items-center justify-between overflow-hidden rounded-[20px] border border-[#E4E5F0] p-3 shadow-[0_4px_24px_-4px_rgba(36,33,64,0.06)] sm:min-h-[420px] sm:p-4 xl:min-h-[490px]"
       >
         {activePage ? (
-          <div className="pointer-events-none absolute left-3 right-3 top-3 z-20 flex flex-wrap items-center gap-2">
-            <span className="nb-pill bg-white/95 font-mono shadow-xs">
-              {activeTab === "page1" ? "HAL 1" : "HAL 2"} ·{" "}
-              {activePage.processedWidth >= activePage.processedHeight
-                ? "LANDSCAPE"
-                : "PORTRAIT"}{" "}
-              ({activePage.processedWidth}×{activePage.processedHeight}PX)
-            </span>
-            {activePage.hasAutoContour ? (
-              <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-0.5 text-[11px] font-semibold tracking-wide text-[#065F46] uppercase shadow-xs">
-                Auto-Crop Full Dokumen
+          <div className="relative z-20 mb-2.5 flex w-full flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="tabular-nums nb-pill bg-white/95 font-mono text-[#242140] shadow-xs">
+                {activeTab === "page1" ? "HAL 1" : "HAL 2"} ·{" "}
+                {activePage.processedWidth >= activePage.processedHeight
+                  ? "LANDSCAPE"
+                  : "PORTRAIT"}{" "}
+                ({activePage.processedWidth}×{activePage.processedHeight}PX)
               </span>
-            ) : (
-              <span className="inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-3 py-0.5 text-[11px] font-semibold tracking-wide text-[#4B5563] uppercase shadow-xs">
-                Full Frame
-              </span>
-            )}
-            {activePage.edgeMidpoints ? (
-              <span className="inline-flex items-center rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#9D174D] shadow-xs">
-                Dewarp Jilid 8-Titik
-              </span>
-            ) : null}
-            {activePage.qualityReport ? (
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shadow-xs ${
-                  activePage.qualityReport.status === "good"
-                    ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-                    : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
+              {activePage.hasAutoContour ? (
+                <span className="inline-flex items-center rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-0.5 text-[11px] font-semibold tracking-wide text-[#166534] uppercase shadow-xs">
+                  Auto-Crop Full Dokumen
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full border border-[#E4E5F0] bg-white px-3 py-0.5 text-[11px] font-semibold tracking-wide text-[#5E5E6E] uppercase shadow-xs">
+                  Full Frame
+                </span>
+              )}
+              {activePage.edgeMidpoints ? (
+                <span className="inline-flex items-center rounded-full border border-[#C7C8F2] bg-[#E8E8FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#242140] shadow-xs">
+                  Dewarp Jilid 8-Titik
+                </span>
+              ) : null}
+              {activePage.qualityReport ? (
+                <span
+                  className={`tabular-nums inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shadow-xs ${
+                    activePage.qualityReport.status === "good"
+                      ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                      : "border-[#FDE68A] bg-[#FEF3C7] text-[#92400E]"
+                  }`}
+                >
+                  {activePage.qualityReport.status === "good"
+                    ? `Tajam (${activePage.qualityReport.sharpnessScore}/100)`
+                    : activePage.qualityReport.status === "warn_blur"
+                      ? `Buram (${activePage.qualityReport.sharpnessScore}/100)`
+                      : activePage.qualityReport.status === "warn_glare"
+                        ? `Silau (${activePage.qualityReport.glarePercent}%)`
+                        : "Buram & Silau"}
+                </span>
+              ) : null}
+              {activePage.ocrWords && activePage.ocrWords.length > 0 ? (
+                <span className="tabular-nums inline-flex items-center rounded-full border border-[#C7C8F2] bg-[#E8E8FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#242140] shadow-xs">
+                  Ctrl+F Siap ({activePage.ocrWords.length} kata)
+                </span>
+              ) : null}
+            </div>
+
+            {/* Top-Right Compact Zoom Pill Controls */}
+            <div className="pointer-events-auto inline-flex items-center gap-0.5 rounded-full border border-[#E4E5F0] bg-white/95 p-1 shadow-[0_4px_14px_-4px_rgba(36,33,64,0.12)] backdrop-blur-xs">
+              <button
+                type="button"
+                aria-label="Perkecil pratinjau"
+                onClick={() => stepZoom(-25)}
+                className="inline-flex min-h-7 min-w-7 items-center justify-center rounded-full text-[#5E5E6E] hover:bg-[#E8E8FA] hover:text-[#242140]"
+              >
+                <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={setExact100}
+                className={`tabular-nums min-h-7 rounded-full px-2 font-mono text-[11px] font-bold ${
+                  !isFitMode && zoomPercent === 100
+                    ? "bg-[#242140] text-white"
+                    : "text-[#121217] hover:bg-[#E8E8FA]"
                 }`}
               >
-                {activePage.qualityReport.status === "good"
-                  ? `Tajam (${activePage.qualityReport.sharpnessScore}/100)`
-                  : activePage.qualityReport.status === "warn_blur"
-                    ? `Buram (${activePage.qualityReport.sharpnessScore}/100)`
-                    : activePage.qualityReport.status === "warn_glare"
-                      ? `Pantulan Cahaya (${activePage.qualityReport.glarePercent}%)`
-                      : "Buram & Pantulan"}
-              </span>
-            ) : null}
-            {activePage.ocrWords && activePage.ocrWords.length > 0 ? (
-              <span className="inline-flex items-center rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C0FD1] shadow-xs">
-                Ctrl+F Siap ({activePage.ocrWords.length} kata)
-              </span>
-            ) : null}
+                {isFitMode ? "FIT" : `${zoomPercent}%`}
+              </button>
+              <button
+                type="button"
+                aria-label="Perbesar pratinjau"
+                onClick={() => stepZoom(25)}
+                className="inline-flex min-h-7 min-w-7 items-center justify-center rounded-full text-[#5E5E6E] hover:bg-[#E8E8FA] hover:text-[#242140]"
+              >
+                <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={resetView}
+                aria-label="Sesuaikan layar"
+                className={`inline-flex min-h-7 items-center gap-1 rounded-full px-2 text-[11px] font-semibold ${
+                  isFitMode
+                    ? "bg-[#E8E8FA] text-[#242140]"
+                    : "text-[#5E5E6E] hover:bg-[#E8E8FA] hover:text-[#242140]"
+                }`}
+              >
+                <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                Fit
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -1011,7 +1057,7 @@ export function DocumentWorkspacePanel({
             activePage.qualityReport.warnings.length > 0 ? (
               <div
                 role="alert"
-                className="mt-2.5 w-full rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-left text-xs font-semibold text-[#92400E]"
+                className="mt-2.5 w-full rounded-[14px] border border-[#FDE68A] bg-[#FEF3C7] px-3 py-2 text-left text-xs font-semibold text-[#92400E]"
               >
                 {activePage.qualityReport.warnings.join(" ")}
               </div>
@@ -1020,10 +1066,10 @@ export function DocumentWorkspacePanel({
             {activePage.isProcessing ? (
               <div
                 role="status"
-                className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-[#111114]/35 backdrop-blur-[2px]"
+                className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-[#242140]/35 backdrop-blur-[2px]"
               >
                 <div className="nb-card bg-white px-5 py-4 text-center shadow-lg">
-                  <p className="text-xs font-bold text-[#111114] uppercase">
+                  <p className="text-xs font-bold text-[#121217] uppercase">
                     Memproses perspektif &amp; filter…
                   </p>
                   <progress
@@ -1033,50 +1079,6 @@ export function DocumentWorkspacePanel({
                 </div>
               </div>
             ) : null}
-
-            {/* Floating Clean Zoom Controls */}
-            <div className="nb-card-sm mt-3 inline-flex items-center gap-1 bg-white p-1">
-              <button
-                type="button"
-                aria-label="Perkecil pratinjau"
-                onClick={() => stepZoom(-25)}
-                className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#111114]"
-              >
-                <ZoomOut className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={setExact100}
-                className={`min-h-8 rounded-lg px-2.5 font-mono text-xs font-bold ${
-                  !isFitMode && zoomPercent === 100
-                    ? "bg-[#0E0E10] text-white"
-                    : "text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#111114]"
-                }`}
-              >
-                {isFitMode ? "FIT" : `${zoomPercent}%`}
-              </button>
-              <button
-                type="button"
-                aria-label="Perbesar pratinjau"
-                onClick={() => stepZoom(25)}
-                className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-lg text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#111114]"
-              >
-                <ZoomIn className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={resetView}
-                aria-label="Sesuaikan layar"
-                className={`inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold ${
-                  isFitMode
-                    ? "bg-[#F5F3FF] text-[#5E17EB]"
-                    : "text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#111114]"
-                }`}
-              >
-                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Fit
-              </button>
-            </div>
           </>
         ) : null}
       </div>
@@ -1090,15 +1092,15 @@ export function DocumentWorkspacePanel({
             ref={thumb1BtnRef}
             type="button"
             onClick={() => handleTabSwitch("page1")}
-            className={`relative flex items-center gap-2 rounded-xl border p-1.5 pr-3 text-left transition-colors ${
+            className={`relative flex items-center gap-2 rounded-[16px] border p-1.5 pr-3.5 text-left transition-colors ${
               activeTab === "page1"
-                ? "border-[#5E17EB] bg-[#F5F3FF] shadow-xs"
-                : "border-[#E5E7EB] bg-[#F6F7F9] hover:bg-white"
+                ? "border-[#242140] bg-[#E8E8FA] shadow-xs"
+                : "border-[#E4E5F0] bg-[#F6F6F9] hover:bg-white"
             }`}
           >
             <div
               ref={thumb1MediaRef}
-              className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-xs"
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E5F0] bg-white shadow-xs"
             >
               {page1?.processedDataUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -1108,16 +1110,16 @@ export function DocumentWorkspacePanel({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="font-mono text-xs font-bold text-[#4B5563]">
+                <span className="font-mono text-xs font-bold text-[#5E5E6E]">
                   —
                 </span>
               )}
             </div>
             <div>
-              <p className="text-xs font-bold text-[#111114]">
+              <p className="tabular-nums text-xs font-bold text-[#121217]">
                 01 · {getOrientationBadge(page1)}
               </p>
-              <p className="text-[11px] font-medium text-[#4B5563]">
+              <p className="text-[11px] font-medium text-[#5E5E6E]">
                 Data SU
               </p>
             </div>
@@ -1129,7 +1131,7 @@ export function DocumentWorkspacePanel({
             disabled={!page1 && !page2}
             title="Tukar posisi Halaman 1 & Halaman 2 (S)"
             aria-label="Tukar posisi Halaman 1 dan Halaman 2"
-            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F6F7F9] text-[#4B5563] transition-colors hover:border-[#DDD6FE] hover:bg-[#F5F3FF] hover:text-[#5E17EB] disabled:opacity-45"
+            className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-[#E4E5F0] bg-[#F6F6F9] text-[#242140] transition-colors hover:border-[#C7C8F2] hover:bg-[#E8E8FA] disabled:opacity-45"
           >
             <ArrowLeftRight
               ref={stripSwapIconRef}
@@ -1142,15 +1144,15 @@ export function DocumentWorkspacePanel({
             ref={thumb2BtnRef}
             type="button"
             onClick={() => handleTabSwitch("page2")}
-            className={`relative flex items-center gap-2 rounded-xl border p-1.5 pr-3 text-left transition-colors ${
+            className={`relative flex items-center gap-2 rounded-[16px] border p-1.5 pr-3.5 text-left transition-colors ${
               activeTab === "page2"
-                ? "border-[#5E17EB] bg-[#F5F3FF] shadow-xs"
-                : "border-[#E5E7EB] bg-[#F6F7F9] hover:bg-white"
+                ? "border-[#242140] bg-[#E8E8FA] shadow-xs"
+                : "border-[#E4E5F0] bg-[#F6F6F9] hover:bg-white"
             }`}
           >
             <div
               ref={thumb2MediaRef}
-              className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-xs"
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E4E5F0] bg-white shadow-xs"
             >
               {page2?.processedDataUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -1160,16 +1162,16 @@ export function DocumentWorkspacePanel({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="font-mono text-sm font-bold text-[#4B5563]">
+                <span className="font-mono text-sm font-bold text-[#5E5E6E]">
                   +
                 </span>
               )}
             </div>
             <div>
-              <p className="text-xs font-bold text-[#111114]">
+              <p className="tabular-nums text-xs font-bold text-[#121217]">
                 02 · {getOrientationBadge(page2)}
               </p>
-              <p className="text-[11px] font-medium text-[#4B5563]">
+              <p className="text-[11px] font-medium text-[#5E5E6E]">
                 {page2 ? "Peta Bidang" : "Opsional"}
               </p>
             </div>
@@ -1177,13 +1179,13 @@ export function DocumentWorkspacePanel({
         </div>
 
         {(page1 && !page2) || (!page1 && page2) ? (
-          <span className="nb-pill border-[#DDD6FE] bg-[#F5F3FF] text-[#4C0FD1]">
+          <span className="nb-pill border-[#C7C8F2] bg-[#E8E8FA] text-[#242140]">
             Mode SU 1 Lembar · Siap Ekspor 1 Hal
           </span>
         ) : null}
       </div>
 
-      {/* All-Device Floating Bottom Dock: appears cleanly once top pagebar scrolls above viewport */}
+      {/* BloomFi Dark Indigo Floating Bottom Dock (#242140) across all viewports */}
       <div
         ref={floatingDockRef}
         aria-hidden={!showFloatingDock}
@@ -1195,22 +1197,22 @@ export function DocumentWorkspacePanel({
             : "pointer-events-none translate-y-3 opacity-0"
         } motion-safe:transition-all motion-safe:duration-200`}
       >
-        <div className="flex items-center gap-1 rounded-full border border-[#DDD6FE] bg-white/95 p-1 shadow-[0_14px_34px_-10px_rgba(17,17,20,0.22),0_2px_10px_-2px_rgba(94,23,235,0.12)] backdrop-blur-xl sm:gap-1.5 sm:p-1.5">
+        <div className="flex items-center gap-1 overflow-x-auto rounded-full border border-[#322E59] bg-[#242140]/95 p-1.5 text-white shadow-[0_16px_40px_-8px_rgba(36,33,64,0.38)] backdrop-blur-md sm:gap-1.5">
           <button
             type="button"
             onClick={() => handleTabSwitch("page1")}
-            className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-semibold transition-colors min-[380px]:px-2.5 sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-xs ${
+            className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-xs ${
               activeTab === "page1"
-                ? "bg-[#5E17EB] text-white shadow-xs"
-                : "text-[#374151] hover:bg-[#F6F7F9]"
+                ? "bg-white text-[#242140] shadow-xs"
+                : "text-[#E8E8FA] hover:bg-white/10"
             }`}
           >
             <span>Hal 1 · Data SU</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold sm:text-[10px] ${
+              className={`tabular-nums rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold sm:text-[10px] ${
                 activeTab === "page1"
-                  ? "bg-white/20 text-white"
-                  : "bg-[#F6F7F9] text-[#4B5563]"
+                  ? "bg-[#E8E8FA] text-[#242140]"
+                  : "bg-white/15 text-white"
               }`}
             >
               {getOrientationBadge(page1)}
@@ -1220,18 +1222,18 @@ export function DocumentWorkspacePanel({
           <button
             type="button"
             onClick={() => handleTabSwitch("page2")}
-            className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-semibold transition-colors min-[380px]:px-2.5 sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-xs ${
+            className={`inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-xs ${
               activeTab === "page2"
-                ? "bg-[#5E17EB] text-white shadow-xs"
-                : "text-[#374151] hover:bg-[#F6F7F9]"
+                ? "bg-white text-[#242140] shadow-xs"
+                : "text-[#E8E8FA] hover:bg-white/10"
             }`}
           >
             <span>Hal 2 · Peta Bidang</span>
             <span
-              className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold sm:text-[10px] ${
+              className={`tabular-nums rounded-full px-1.5 py-0.5 font-mono text-[9px] font-bold sm:text-[10px] ${
                 activeTab === "page2"
-                  ? "bg-white/20 text-white"
-                  : "bg-[#F6F7F9] text-[#4B5563]"
+                  ? "bg-[#E8E8FA] text-[#242140]"
+                  : "bg-white/15 text-white"
               }`}
             >
               {getOrientationBadge(page2)}
@@ -1244,16 +1246,52 @@ export function DocumentWorkspacePanel({
             disabled={!page1 && !page2}
             aria-label="Tukar posisi Halaman 1 dan Halaman 2"
             title="Tukar Hal 1 & 2 (S)"
-            className="inline-flex min-h-9 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F6F7F9] px-2 text-[#5E17EB] hover:bg-[#F5F3FF] disabled:opacity-45 sm:min-h-10 sm:min-w-10 md:px-3"
+            className="inline-flex min-h-9 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 text-white transition-colors hover:bg-white/20 disabled:opacity-45 sm:min-h-10 sm:px-3"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden text-[11px] font-semibold text-[#111114] md:inline">
+            <ArrowLeftRight className="h-3.5 w-3.5 text-[#C7C8F2]" aria-hidden="true" />
+            <span className="hidden text-[11px] font-semibold md:inline">
               Tukar
             </span>
-            <kbd className="hidden rounded border border-[#E5E7EB] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#4B5563] lg:inline">
+            <kbd className="hidden rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8E8FA] lg:inline">
               S
             </kbd>
           </button>
+
+          {activePage ? (
+            <div className="hidden items-center gap-1 border-l border-white/15 pl-1.5 md:flex">
+              <button
+                type="button"
+                onClick={() => onRotateActive(90)}
+                disabled={activePage.isProcessing}
+                title="Putar +90° (R)"
+                aria-label="Putar halaman +90 derajat"
+                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[11px] font-semibold text-white hover:bg-white/20 disabled:opacity-45"
+              >
+                <RotateCw className="h-3.5 w-3.5 text-[#C7C8F2]" aria-hidden="true" />
+                <span>+90°</span>
+              </button>
+              <button
+                type="button"
+                onClick={onAutoCropActive}
+                disabled={activePage.isProcessing}
+                title="Auto-Crop Full Dokumen"
+                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#C7C8F2] px-2.5 text-[11px] font-bold text-[#242140] hover:bg-[#E8E8FA] disabled:opacity-45"
+              >
+                <Scan className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Auto-Crop</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenManualCrop}
+                disabled={activePage.isProcessing}
+                title="Atur Sudut & Jilid 8-Titik"
+                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-white/10 px-2.5 text-[11px] font-semibold text-white hover:bg-white/20 disabled:opacity-45"
+              >
+                <Crop className="h-3.5 w-3.5 text-[#C7C8F2]" aria-hidden="true" />
+                <span>Crop 8-Titik</span>
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

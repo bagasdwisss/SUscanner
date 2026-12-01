@@ -188,7 +188,7 @@ export function ManualCropModal({
     ctx.restore();
 
     ctx.save();
-    ctx.strokeStyle = curvedMode ? "#f562ae" : "#a855f7";
+    ctx.strokeStyle = "#C7C8F2";
     ctx.lineWidth = 3;
     ctx.beginPath();
     tracePolygonPath(false);
@@ -202,10 +202,10 @@ export function ManualCropModal({
       const isSelected = activeIdx === idx;
       ctx.beginPath();
       ctx.arc(px, py, isSelected ? 12 : 9.5, 0, Math.PI * 2);
-      ctx.fillStyle = isSelected ? "#5e17eb" : "#ffffff";
+      ctx.fillStyle = isSelected ? "#C7C8F2" : "#FFFFFF";
       ctx.fill();
       ctx.lineWidth = 3;
-      ctx.strokeStyle = isSelected ? "#fbd93b" : "#111114";
+      ctx.strokeStyle = isSelected ? "#FFFFFF" : "#242140";
       ctx.stroke();
     });
 
@@ -220,8 +220,8 @@ export function ManualCropModal({
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = isSelected ? "#fbd93b" : "#f562ae";
-        ctx.strokeStyle = "#ffffff";
+        ctx.fillStyle = isSelected ? "#FFFFFF" : "#C7C8F2";
+        ctx.strokeStyle = "#242140";
         ctx.lineWidth = 2.5;
         ctx.fillRect(-r / Math.SQRT2, -r / Math.SQRT2, r * Math.SQRT2, r * Math.SQRT2);
         ctx.strokeRect(-r / Math.SQRT2, -r / Math.SQRT2, r * Math.SQRT2, r * Math.SQRT2);
@@ -242,7 +242,7 @@ export function ManualCropModal({
         const lSize = loupe.width;
 
         lCtx.clearRect(0, 0, lSize, lSize);
-        lCtx.fillStyle = "#111114";
+        lCtx.fillStyle = "#18162B";
         lCtx.fillRect(0, 0, lSize, lSize);
 
         lCtx.drawImage(
@@ -257,7 +257,7 @@ export function ManualCropModal({
           lSize,
         );
 
-        lCtx.strokeStyle = "#5e17eb";
+        lCtx.strokeStyle = "#C7C8F2";
         lCtx.lineWidth = 2;
         lCtx.beginPath();
         lCtx.moveTo(lSize / 2, 0);
@@ -409,7 +409,7 @@ export function ManualCropModal({
           <button
             type="button"
             onClick={handleAutoDetect}
-            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 border-[#DDD6FE] bg-[#F5F3FF] px-3.5 py-2 text-xs text-[#4C0FD1] hover:bg-[#EDE9FE]"
+            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 border-[#C7C8F2] bg-[#E8E8FA] px-4 py-2 text-xs text-[#242140] hover:bg-[#D9DBF8]"
           >
             <Scan className="h-4 w-4" aria-hidden="true" />
             Deteksi Ulang Otomatis
@@ -417,7 +417,7 @@ export function ManualCropModal({
           <button
             type="button"
             onClick={handleFullFrame}
-            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3.5 py-2 text-xs text-[#111114] hover:bg-[#F9FAFB]"
+            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-4 py-2 text-xs text-[#121217] hover:bg-[#F6F6F9]"
           >
             <Maximize2 className="h-4 w-4" aria-hidden="true" />
             Pilih Penuh
@@ -428,7 +428,7 @@ export function ManualCropModal({
               setCorners(cloneCorners(initialCorners));
               onClose();
             }}
-            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-[#F6F7F9] px-3.5 py-2 text-xs text-[#374151] hover:bg-[#E5E7EB]"
+            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-[#F6F6F9] px-4 py-2 text-xs text-[#5E5E6E] hover:bg-[#E8E8FA]"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Batal
@@ -442,7 +442,7 @@ export function ManualCropModal({
               );
               onClose();
             }}
-            className="nb-btn-sm wollo-cta-primary inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs"
+            className="nb-btn-sm wollo-cta-primary inline-flex min-h-10 items-center gap-1.5 px-5 py-2 text-xs"
           >
             <Check className="h-4 w-4" aria-hidden="true" />
             Terapkan Crop
@@ -452,7 +452,7 @@ export function ManualCropModal({
     >
       <div className="flex flex-col items-center gap-3.5">
         {/* Mode Switcher: 4-Corner Planar vs 8-Point Book Spine Dewarp */}
-        <div className="flex flex-wrap items-center justify-between gap-2 self-stretch rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 self-stretch rounded-[16px] border border-[#E4E5F0] bg-[#F6F6F9] px-3 py-2 text-xs">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -461,10 +461,10 @@ export function ManualCropModal({
                 setCurvedMode(false);
                 if (activeIdx !== null && activeIdx >= 4) setActiveIdx(null);
               }}
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 py-1 font-semibold transition-colors ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3.5 py-1 font-semibold transition-colors ${
                 !curvedMode
-                  ? "border-[#0E0E10] bg-[#0E0E10] text-white"
-                  : "border-[#E5E7EB] bg-[#F6F7F9] text-[#374151]"
+                  ? "border-[#242140] bg-[#242140] text-white"
+                  : "border-[#E4E5F0] bg-white text-[#5E5E6E]"
               }`}
             >
               <Scan className="h-3.5 w-3.5" aria-hidden="true" />
@@ -479,24 +479,24 @@ export function ManualCropModal({
                   setCurvedMode(true);
                 }
               }}
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 py-1 font-semibold transition-colors ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3.5 py-1 font-semibold transition-colors ${
                 curvedMode
-                  ? "border-[#5E17EB] bg-[#5E17EB] text-white"
-                  : "border-[#E5E7EB] bg-[#F6F7F9] text-[#374151]"
+                  ? "border-[#242140] bg-[#242140] text-white"
+                  : "border-[#E4E5F0] bg-white text-[#5E5E6E]"
               }`}
             >
               <Spline className="h-3.5 w-3.5" aria-hidden="true" />
               Lengkung Jilid Buku (8 Titik)
             </button>
           </div>
-          <span className="text-[11px] font-medium text-[#4B5563]">
+          <span className="text-[11px] font-medium text-[#5E5E6E]">
             {curvedMode
-              ? "Seret titik wajik pink di tengah sisi untuk meratakan kertas jilid melengkung."
+              ? "Seret titik wajik lavender di tengah sisi untuk meratakan kertas jilid melengkung."
               : "Seret 4 titik sudut ke ujung kertas."}
           </span>
         </div>
 
-        <div className="wollo-dark-surface relative inline-flex max-w-full items-center justify-center overflow-hidden rounded-2xl border border-[#27272A] p-2 shadow-lg">
+        <div className="wollo-dark-surface relative inline-flex max-w-full items-center justify-center overflow-hidden rounded-[20px] border border-[#322E59] p-2 shadow-lg">
           <canvas
             ref={stageCanvasRef}
             width={canvasDims.width}
@@ -511,13 +511,13 @@ export function ManualCropModal({
 
           {activeIdx !== null ? (
             <div
-              className={`pointer-events-none absolute ${loupeSideClass} flex flex-col items-center gap-1 rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-lg`}
+              className={`pointer-events-none absolute ${loupeSideClass} flex flex-col items-center gap-1 rounded-2xl border border-[#C7C8F2] bg-white p-1.5 shadow-lg`}
             >
               <canvas
                 ref={loupeCanvasRef}
                 width={128}
                 height={128}
-                className="block h-20 w-20 rounded-full border-2 border-[#5E17EB] sm:h-28 sm:w-28"
+                className="block h-20 w-20 rounded-full border-2 border-[#242140] sm:h-28 sm:w-28"
               />
               <span className="nb-pill text-[10px]">
                 Loupe · {activeHandleLabel}
@@ -549,10 +549,10 @@ export function ManualCropModal({
                   nudgeActiveHandle(idx, 0, step);
                 }
               }}
-              className={`nb-btn-sm px-3 py-1.5 text-xs ${
+              className={`nb-btn-sm px-3.5 py-1.5 text-xs ${
                 activeIdx === idx
                   ? "wollo-cta-dark"
-                  : "bg-white text-[#111114] hover:bg-[#F9FAFB]"
+                  : "bg-white text-[#121217] hover:bg-[#E8E8FA]"
               }`}
             >
               {label}
@@ -583,10 +583,10 @@ export function ManualCropModal({
                         nudgeActiveHandle(idx, 0, step);
                       }
                     }}
-                    className={`nb-btn-sm px-2.5 py-1.5 text-xs ${
+                    className={`nb-btn-sm px-3 py-1.5 text-xs ${
                       activeIdx === idx
-                        ? "border-[#5E17EB] bg-[#5E17EB] text-white"
-                        : "border-[#FBCFE8] bg-[#FDF2F8] text-[#9D174D]"
+                        ? "border-[#242140] bg-[#242140] text-white"
+                        : "border-[#C7C8F2] bg-[#E8E8FA] text-[#242140]"
                     }`}
                   >
                     {label}

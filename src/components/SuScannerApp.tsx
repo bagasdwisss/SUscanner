@@ -1803,7 +1803,6 @@ export function SuScannerApp() {
 
   const hasWorkspace = Boolean(page1 || page2);
   const activePage = activeTab === "page1" ? page1 : page2;
-  const loadedPagesCount = (page1 ? 1 : 0) + (page2 ? 1 : 0);
   const estimatedPdfSizes = estimatePdfPresetSizes(
     [page1, page2]
       .filter((p): p is ScannedPageState => Boolean(p?.processedDataUrl))
@@ -1826,7 +1825,7 @@ export function SuScannerApp() {
     : null;
 
   return (
-    <div className="su-app-shell flex min-h-dvh flex-col bg-[#FFFFFF] text-[#111114]">
+    <div className="su-app-shell flex min-h-dvh flex-col bg-[#F6F6F9] text-[#121217]">
       {/* Invisible 1px scroll sentinel for state-aware floating navbar */}
       <div
         ref={scrollSentinelRef}
@@ -1834,115 +1833,78 @@ export function SuScannerApp() {
         className="pointer-events-none -mb-px h-px w-full"
       />
 
-      {/* Wollo 3-Column State-Aware Sticky -> Floating Minimalist SaaS Navbar */}
+      {/* BloomFi 3-Column State-Aware Sticky -> Floating Pill Navbar */}
       <header
         data-floating={isNavFloating ? "true" : "false"}
         className="su-sticky-header pointer-events-none sticky top-0 z-30 w-full"
       >
         <div className="su-floating-bar pointer-events-auto">
           <div className="su-floating-bar-inner mx-auto flex w-full max-w-[1280px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-5 xl:gap-2.5 xl:px-10">
-          {/* Column 1 (Left): Brand Wordmark su-scanner with curved smile/scan underline */}
-          <div className="flex shrink-0 items-center gap-2 lg:justify-self-start xl:gap-2.5">
+          {/* Column 1 (Left): Custom Icon Container (#E8E8FA) + SU-Scanner + ATR/BPN Badge */}
+          <div className="flex shrink-0 items-center gap-2.5 lg:justify-self-start">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#C7C8F2] bg-[#E8E8FA] shadow-[0_2px_8px_-2px_rgba(36,33,64,0.12)]">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="3" fill="#242140" />
+                <path d="M7.5 14L10.5 9.5L16.5 10.5L15 16L8.5 16.5L7.5 14Z" fill="#E8E8FA" stroke="#C7C8F2" strokeWidth="1.2" strokeLinejoin="round" />
+                <rect x="3" y="11.5" width="18" height="1.6" rx="0.8" fill="#C7C8F2" />
+              </svg>
+            </span>
             <div className="flex items-baseline gap-2">
-              <span className="relative inline-block whitespace-nowrap text-[22px] font-extrabold leading-none tracking-[-0.04em] text-[#111114] sm:text-[24px]">
-                su
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 28 8"
-                  className="pointer-events-none absolute -bottom-1.5 left-0 h-2 w-7 text-[#5E17EB]"
-                  fill="none"
-                >
-                  <path
-                    d="M2 2.5C7 6.5 18 6.5 25 2"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                -scanner
+              <span className="whitespace-nowrap text-[20px] font-extrabold leading-none tracking-[-0.03em] text-[#121217] sm:text-[22px]">
+                SU-Scanner
               </span>
-              <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-[#E5E7EB] bg-[#F6F7F9] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#4B5563] uppercase sm:inline-flex lg:hidden 2xl:inline-flex">
+              <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-[#E4E5F0] bg-[#E8E8FA]/70 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#242140] uppercase sm:inline-flex lg:hidden 2xl:inline-flex">
                 ATR/BPN
               </span>
             </div>
           </div>
 
-          {/* Column 2 (Center): Centered Pill Navbar (Desktop) */}
+          {/* Column 2 (Center): Minimalist Pill Navigation (Desktop) */}
           <nav
             aria-label="Utilitas Aplikasi"
-            className="hidden items-center gap-0.5 rounded-full border border-[#E5E7EB]/80 bg-[#F6F7F9] px-1 py-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)] lg:flex xl:gap-1 xl:px-2 xl:py-1.5"
+            className="hidden items-center gap-0.5 rounded-full border border-[#E4E5F0] bg-[#F6F6F9] px-1.5 py-1 shadow-[0_1px_3px_rgba(36,33,64,0.03)] lg:flex xl:gap-1 xl:px-2 xl:py-1.5"
           >
             <button
               type="button"
               onClick={() => setBatchModalOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#4B5563] transition-colors hover:bg-white hover:text-[#111114] xl:px-3 xl:text-[13px]"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-[-0.01em] text-[#5E5E6E] transition-colors hover:bg-[#E8E8FA] hover:text-[#242140] xl:px-3 xl:text-[13px]"
             >
-              <Layers className="h-4 w-4 shrink-0 text-[#5E17EB]" aria-hidden="true" />
-              <span>Batch / PDF</span>
+              <Layers className="h-4 w-4 shrink-0 text-[#242140]" aria-hidden="true" />
+              <span>Mode Batch</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setExplorerOpen(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-[-0.01em] text-[#5E5E6E] transition-colors hover:bg-[#E8E8FA] hover:text-[#242140] xl:px-3 xl:text-[13px]"
+            >
+              <FolderSearch className="h-4 w-4 shrink-0 text-[#242140]" aria-hidden="true" />
+              <span>Drive Explorer</span>
             </button>
 
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#4B5563] transition-colors hover:bg-white hover:text-[#111114] xl:px-3 xl:text-[13px]"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-[-0.01em] text-[#5E5E6E] transition-colors hover:bg-[#E8E8FA] hover:text-[#242140] xl:px-3 xl:text-[13px]"
             >
-              <History className="h-4 w-4 shrink-0 text-[#5E17EB]" aria-hidden="true" />
+              <History className="h-4 w-4 shrink-0 text-[#242140]" aria-hidden="true" />
               <span>Riwayat</span>
-              <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#111114] shadow-2xs">
+              <span className="tabular-nums rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#242140] shadow-2xs">
                 {sessionHistory.length}
               </span>
             </button>
 
             <button
               type="button"
-              onClick={() => setExplorerOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#4B5563] transition-colors hover:bg-white hover:text-[#111114] xl:px-3 xl:text-[13px]"
-            >
-              <FolderSearch className="h-4 w-4 shrink-0 text-[#4B5563]" aria-hidden="true" />
-              <span>Jelajah</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDriveConfigOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#4B5563] transition-colors hover:bg-white hover:text-[#111114] xl:px-3 xl:text-[13px]"
-            >
-              <FolderOpen className="h-4 w-4 shrink-0 text-[#4B5563]" aria-hidden="true" />
-              <span>Google Drive</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold xl:px-2 ${
-                  driveReady
-                    ? "bg-[#ECFDF5] text-[#065F46]"
-                    : "bg-[#FFFBEB] text-[#92400E]"
-                }`}
-              >
-                {driveReady ? "Aktif" : "Atur"}
-              </span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#4B5563] transition-colors hover:bg-white hover:text-[#111114] xl:px-3 xl:text-[13px]"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-semibold tracking-[-0.01em] text-[#5E5E6E] transition-colors hover:bg-[#E8E8FA] hover:text-[#242140] xl:px-3 xl:text-[13px]"
             >
-              <BookOpen className="h-4 w-4 shrink-0 text-[#4B5563]" aria-hidden="true" />
+              <BookOpen className="h-4 w-4 shrink-0 text-[#5E5E6E]" aria-hidden="true" />
               <span>Panduan</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAiUsageOpen(true)}
-              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#4B5563] transition-colors hover:bg-white hover:text-[#111114] xl:px-3 xl:text-[13px]"
-            >
-              <Activity className="h-4 w-4 shrink-0 text-[#5E17EB]" aria-hidden="true" />
-              <span>Usage AI</span>
-              <span className="rounded-full bg-[#F5F3FF] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#4C0FD1] xl:px-2">
-                {aiUsageStats.usedTodayRequests}/{aiUsageStats.dailyQuotaLimit}
-              </span>
             </button>
           </nav>
 
-          {/* Column 3 (Right): Offline Queue Pill + Active Workspace CTA */}
+          {/* Column 3 (Right): Drive Status Pill, AI Quota Pill, & Dark Indigo CTA */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {offlineJobs.length > 0 ? (
               <button
@@ -1950,35 +1912,67 @@ export function SuScannerApp() {
                 onClick={() => void flushOfflineQueue(false)}
                 disabled={isSyncingOffline}
                 title="Kirim ulang berkas yang tersimpan saat offline ke Google Drive"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7]"
+                className="tabular-nums inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-1 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A]/70"
               >
                 <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{offlineJobs.length}</span>
+                <span>Offline: {offlineJobs.length}</span>
               </button>
-            ) : null}
+            ) : (
+              <span
+                className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex ${
+                  driveReady
+                    ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                    : "border-[#FDE68A] bg-[#FEF3C7] text-[#92400E]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    driveReady ? "bg-[#166534]" : "bg-[#92400E]"
+                  }`}
+                  aria-hidden="true"
+                />
+                {driveReady ? "Drive Aktif" : "Drive Belum Aktif"}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAiUsageOpen(true)}
+              title="Buka Sidebar Penggunaan & Kuota AI"
+              className="tabular-nums hidden min-h-9 items-center gap-1.5 rounded-full border border-[#C7C8F2] bg-[#E8E8FA] px-3 py-1 font-mono text-xs font-bold text-[#242140] transition-colors hover:bg-[#D9DBF8] sm:inline-flex"
+            >
+              <Activity className="h-3.5 w-3.5 shrink-0 text-[#242140]" aria-hidden="true" />
+              <span>
+                {Math.max(0, aiUsageStats.dailyQuotaLimit - aiUsageStats.usedTodayRequests)}/{aiUsageStats.dailyQuotaLimit} AI
+              </span>
+            </button>
 
             {hasWorkspace ? (
-              <>
-                <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-[#E5E7EB] bg-[#F6F7F9] px-2.5 py-1 font-mono text-xs font-semibold text-[#111114] md:inline-flex lg:hidden xl:inline-flex">
-                  0{loadedPagesCount}/02 Hal
-                </span>
-                <button
-                  type="button"
-                  onClick={handleResetWorkspace}
-                  className="nb-btn-sm wollo-cta-dark inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold sm:px-4 sm:text-[13px]"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Scan Baru</span>
-                </button>
-              </>
-            ) : null}
+              <button
+                type="button"
+                onClick={handleResetWorkspace}
+                className="nb-btn-sm wollo-cta-dark inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold sm:px-4 sm:text-[13px]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Scan Baru</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDriveConfigOpen(true)}
+                className="nb-btn-sm wollo-cta-dark hidden min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-semibold sm:inline-flex sm:text-[13px]"
+              >
+                <FolderOpen className="h-4 w-4 text-[#C7C8F2]" aria-hidden="true" />
+                <span>Pengaturan Drive</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-              className="nb-btn-sm inline-flex min-h-10 min-w-10 items-center justify-center bg-[#F6F7F9] text-[#111114] hover:bg-white lg:hidden"
+              className="nb-btn-sm inline-flex min-h-10 min-w-10 items-center justify-center bg-[#F6F6F9] text-[#121217] hover:bg-white lg:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -1995,8 +1989,8 @@ export function SuScannerApp() {
           <div
             className={`pointer-events-auto lg:hidden ${
               isNavFloating
-                ? "mx-3 mt-3.5 rounded-2xl border border-[#E5E7EB] bg-white/95 px-4 py-3.5 shadow-xl backdrop-blur-xl sm:mx-5"
-                : "border-t border-[#E5E7EB] bg-white px-4 py-3.5"
+                ? "mx-3 mt-3.5 rounded-[20px] border border-[#E4E5F0] bg-white/95 px-4 py-3.5 shadow-xl backdrop-blur-xl sm:mx-5"
+                : "border-t border-[#E4E5F0] bg-white px-4 py-3.5"
             }`}
           >
             <nav
@@ -2009,13 +2003,13 @@ export function SuScannerApp() {
                   setMobileMenuOpen(false);
                   setHistoryOpen(true);
                 }}
-                className="nb-btn-sm inline-flex min-h-11 items-center justify-between gap-2 bg-[#F6F7F9] px-3 py-2 text-xs font-semibold text-[#111114]"
+                className="nb-btn-sm inline-flex min-h-11 items-center justify-between gap-2 bg-[#F6F6F9] px-3 py-2 text-xs font-semibold text-[#121217]"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <History className="h-4 w-4 text-[#5E17EB]" aria-hidden="true" />
+                  <History className="h-4 w-4 text-[#242140]" aria-hidden="true" />
                   Riwayat
                 </span>
-                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px]">
+                <span className="tabular-nums rounded-full bg-white px-2 py-0.5 font-mono text-[11px]">
                   {sessionHistory.length}
                 </span>
               </button>
@@ -2026,9 +2020,9 @@ export function SuScannerApp() {
                   setMobileMenuOpen(false);
                   setGuideOpen(true);
                 }}
-                className="nb-btn-sm inline-flex min-h-11 items-center gap-1.5 bg-[#F6F7F9] px-3 py-2 text-xs font-semibold text-[#111114]"
+                className="nb-btn-sm inline-flex min-h-11 items-center gap-1.5 bg-[#F6F6F9] px-3 py-2 text-xs font-semibold text-[#121217]"
               >
-                <BookOpen className="h-4 w-4 text-[#4B5563]" aria-hidden="true" />
+                <BookOpen className="h-4 w-4 text-[#5E5E6E]" aria-hidden="true" />
                 Panduan
               </button>
 
@@ -2038,17 +2032,17 @@ export function SuScannerApp() {
                   setMobileMenuOpen(false);
                   setDriveConfigOpen(true);
                 }}
-                className="nb-btn-sm inline-flex min-h-11 items-center justify-between gap-2 bg-[#F6F7F9] px-3 py-2 text-xs font-semibold text-[#111114]"
+                className="nb-btn-sm inline-flex min-h-11 items-center justify-between gap-2 bg-[#F6F6F9] px-3 py-2 text-xs font-semibold text-[#121217]"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <FolderOpen className="h-4 w-4 text-[#4B5563]" aria-hidden="true" />
+                  <FolderOpen className="h-4 w-4 text-[#5E5E6E]" aria-hidden="true" />
                   Drive
                 </span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     driveReady
-                      ? "bg-[#ECFDF5] text-[#065F46]"
-                      : "bg-[#FFFBEB] text-[#92400E]"
+                      ? "bg-[#DCFCE7] text-[#166534]"
+                      : "bg-[#FEF3C7] text-[#92400E]"
                   }`}
                 >
                   {driveReady ? "Aktif" : "Atur"}
@@ -2061,13 +2055,13 @@ export function SuScannerApp() {
                   setMobileMenuOpen(false);
                   setAiUsageOpen(true);
                 }}
-                className="nb-btn-sm inline-flex min-h-11 items-center justify-between gap-2 bg-[#F6F7F9] px-3 py-2 text-xs font-semibold text-[#111114]"
+                className="nb-btn-sm inline-flex min-h-11 items-center justify-between gap-2 bg-[#F6F6F9] px-3 py-2 text-xs font-semibold text-[#121217]"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Activity className="h-4 w-4 text-[#5E17EB]" aria-hidden="true" />
+                  <Activity className="h-4 w-4 text-[#242140]" aria-hidden="true" />
                   Usage AI
                 </span>
-                <span className="rounded-full bg-[#F5F3FF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#4C0FD1]">
+                <span className="tabular-nums rounded-full bg-[#E8E8FA] px-2 py-0.5 font-mono text-[10px] font-bold text-[#242140]">
                   {aiUsageStats.usedTodayRequests}/{aiUsageStats.dailyQuotaLimit}
                 </span>
               </button>
@@ -2078,10 +2072,10 @@ export function SuScannerApp() {
                   setMobileMenuOpen(false);
                   setBatchModalOpen(true);
                 }}
-                className="nb-btn-sm inline-flex min-h-11 items-center gap-1.5 bg-[#F5F3FF] px-3 py-2 text-xs font-semibold text-[#4C0FD1]"
+                className="nb-btn-sm inline-flex min-h-11 items-center gap-1.5 border-[#C7C8F2] bg-[#E8E8FA] px-3 py-2 text-xs font-semibold text-[#242140]"
               >
                 <Layers className="h-4 w-4" aria-hidden="true" />
-                Batch / PDF
+                Mode Batch
               </button>
 
               <button
@@ -2090,10 +2084,10 @@ export function SuScannerApp() {
                   setMobileMenuOpen(false);
                   setExplorerOpen(true);
                 }}
-                className="nb-btn-sm inline-flex min-h-11 items-center gap-1.5 bg-[#F6F7F9] px-3 py-2 text-xs font-semibold text-[#111114]"
+                className="nb-btn-sm inline-flex min-h-11 items-center gap-1.5 bg-[#F6F6F9] px-3 py-2 text-xs font-semibold text-[#121217]"
               >
-                <FolderSearch className="h-4 w-4 text-[#4B5563]" aria-hidden="true" />
-                Jelajah Drive
+                <FolderSearch className="h-4 w-4 text-[#5E5E6E]" aria-hidden="true" />
+                Drive Explorer
               </button>
             </nav>
 
@@ -2104,13 +2098,13 @@ export function SuScannerApp() {
                 setMobileMenuOpen(false);
                 setAiUsageOpen(true);
               }}
-              className="mt-2.5 flex w-full items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F6F7F9] px-3 py-2 text-xs"
+              className="mt-2.5 flex w-full items-center justify-between rounded-[14px] border border-[#E4E5F0] bg-[#F6F6F9] px-3 py-2 text-xs"
             >
-              <span className="font-bold text-[#111114]">
+              <span className="tabular-nums font-bold text-[#121217]">
                 KUOTA AI HARI INI ({aiUsageStats.usedTodayRequests}/
                 {aiUsageStats.dailyQuotaLimit})
               </span>
-              <span className="font-mono text-[#4B5563]">
+              <span className="tabular-nums font-mono text-[#5E5E6E]">
                 Reset {aiResetMeta ? aiResetMeta.wibTimeLabel : "15:00 WIB"}
               </span>
             </button>
@@ -2118,13 +2112,11 @@ export function SuScannerApp() {
         ) : null}
       </header>
 
-      {/* Main Clean White Canvas (#FFFFFF / #F9FAFB inside workspace) */}
+      {/* Main Clean BloomFi Canvas (#F6F6F9) */}
       <main
         id="main-workspace"
         tabIndex={-1}
-        className={`flex min-w-0 flex-1 flex-col ${
-          hasWorkspace ? "bg-[#F9FAFB]" : "bg-[#FFFFFF]"
-        }`}
+        className="flex min-w-0 flex-1 flex-col bg-[#F6F6F9]"
       >
         {!hasWorkspace ? (
           <UploadScreen
@@ -2136,7 +2128,7 @@ export function SuScannerApp() {
           />
         ) : (
           <div className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-4 p-4 pb-24 sm:gap-5 sm:p-6 sm:pb-24">
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,63fr)_minmax(340px,37fr)]">
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-[minmax(0,58fr)_minmax(360px,42fr)]">
               <DocumentWorkspacePanel
                 activeTab={activeTab}
                 swapSequence={swapSequence}
@@ -2255,9 +2247,9 @@ export function SuScannerApp() {
             </div>
 
             {/* Subtle Desktop Shortcut Legend Bar at bottom of Workspace */}
-            <div className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-xs text-[#4B5563] lg:flex">
-              <div className="flex items-center gap-2 font-semibold text-[#111114]">
-                <Keyboard className="h-4 w-4 text-[#5E17EB]" aria-hidden="true" />
+            <div className="hidden flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#E4E5F0] bg-white px-4 py-2.5 text-xs text-[#5E5E6E] shadow-[0_2px_10px_-2px_rgba(36,33,64,0.04)] lg:flex">
+              <div className="flex items-center gap-2 font-semibold text-[#121217]">
+                <Keyboard className="h-4 w-4 text-[#242140]" aria-hidden="true" />
                 <span>Shortcut Keyboard</span>
               </div>
               <div className="flex flex-wrap items-center gap-4">
@@ -2269,21 +2261,21 @@ export function SuScannerApp() {
                 ].map((item) => (
                   <span key={item.k} className="inline-flex items-center gap-1.5">
                     <span>{item.d}</span>
-                    <kbd className="rounded-md border border-[#E5E7EB] bg-[#F6F7F9] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#111114]">
+                    <kbd className="rounded-full border border-[#E4E5F0] bg-[#F6F6F9] px-2 py-0.5 font-mono text-[10px] font-bold text-[#242140]">
                       {item.k}
                     </kbd>
                   </span>
                 ))}
               </div>
-              <div className="flex items-center gap-2 font-mono text-[11px]">
+              <div className="tabular-nums flex items-center gap-2 font-mono text-[11px]">
                 <span>Ekspor sesi: {String(sessionHistory.length).padStart(2, "0")}</span>
                 <span aria-hidden="true">·</span>
                 <div className="flex items-center gap-1.5">
                   <span>Kuota AI:</span>
-                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[#E5E7EB]">
+                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[#E8E8FA]">
                     <div
                       style={{ width: `${aiPct}%` }}
-                      className="h-full bg-[#5E17EB]"
+                      className="h-full bg-[#242140]"
                     />
                   </div>
                 </div>
@@ -2299,8 +2291,8 @@ export function SuScannerApp() {
           role="status"
           className={`nb-card fixed bottom-3 left-3 right-3 z-40 flex items-start gap-2.5 px-4 py-3 text-xs font-semibold shadow-lg sm:bottom-4 sm:left-auto sm:right-4 sm:max-w-md sm:text-sm ${
             toast.kind === "success"
-              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-              : "border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239]"
+              ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+              : "border-[#FECACA] bg-[#FEE2E2] text-[#991B1B]"
           }`}
         >
           {toast.kind === "success" ? (

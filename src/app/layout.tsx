@@ -20,10 +20,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className="h-full antialiased">
-      <body className="min-h-full bg-[#FFFFFF] text-[#111114] flex flex-col selection:bg-[#5E17EB] selection:text-white">
+      <body className="min-h-full bg-[#F6F6F9] text-[#121217] flex flex-col selection:bg-[#242140] selection:text-white">
         <a
           href="#main-workspace"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[10px] focus:border focus:border-[#4C0FD1] focus:bg-[#5E17EB] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[0_8px_20px_-4px_rgba(94,23,235,0.35)]"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:border focus:border-[#322E59] focus:bg-[#242140] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[0_10px_24px_-6px_rgba(36,33,64,0.35)]"
         >
           Lewati ke area kerja utama
         </a>

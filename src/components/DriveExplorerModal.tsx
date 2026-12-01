@@ -218,7 +218,7 @@ export function DriveExplorerModal({
               href={folderUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3.5 py-2 text-xs text-[#5E17EB]"
+              className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-4 py-2 text-xs text-[#242140] hover:bg-[#E8E8FA]/50"
             >
               Buka Folder Aktif di Drive
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -281,10 +281,10 @@ export function DriveExplorerModal({
                     setBreadcrumbs((prev) => prev.slice(0, idx + 1));
                     void loadFolder(crumb.id, searchQuery);
                   }}
-                  className={`rounded-lg px-2 py-1 transition-colors ${
+                  className={`rounded-full px-2.5 py-1 transition-colors ${
                     idx === breadcrumbs.length - 1
-                      ? "bg-[#F5F3FF] font-bold text-[#5E17EB]"
-                      : "text-[#4B5563] hover:bg-[#F6F7F9]"
+                      ? "bg-[#E8E8FA] font-bold text-[#242140]"
+                      : "text-[#5E5E6E] hover:bg-[#F6F6F9]"
                   }`}
                 >
                   {crumb.name}
@@ -333,16 +333,16 @@ export function DriveExplorerModal({
 
         {/* Inline Move File Box */}
         {movingItem ? (
-          <div className="nb-card space-y-2.5 border-[#DDD6FE] bg-[#F5F3FF] p-3.5 text-xs">
+          <div className="nb-card space-y-2.5 border-[#C7C8F2] bg-[#E8E8FA]/70 p-4 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#4C0FD1]">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#242140]">
                 <ArrowRightLeft className="h-4 w-4" />
                 Pindahkan File: <span className="font-mono">{movingItem.name}</span>
               </span>
               <button
                 type="button"
                 onClick={() => setMovingItem(null)}
-                className="font-semibold text-[#4B5563] hover:text-[#111114]"
+                className="font-semibold text-[#5E5E6E] hover:text-[#121217]"
               >
                 Batal
               </button>
@@ -394,9 +394,9 @@ export function DriveExplorerModal({
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   {item.kind === "folder" ? (
-                    <Folder className="h-4.5 w-4.5 shrink-0 text-[#5E17EB]" />
+                    <Folder className="h-4.5 w-4.5 shrink-0 text-[#242140]" />
                   ) : (
-                    <FileText className="h-4.5 w-4.5 shrink-0 text-[#4B5563]" />
+                    <FileText className="h-4.5 w-4.5 shrink-0 text-[#5E5E6E]" />
                   )}
 
                   {renamingId === item.id ? (
@@ -449,7 +449,7 @@ export function DriveExplorerModal({
                       onClick={() =>
                         void loadFolder(item.id, "", item.name)
                       }
-                      className="nb-btn-sm min-h-8 bg-[#F5F3FF] px-3 text-[11px] font-semibold text-[#4C0FD1]"
+                      className="nb-btn-sm min-h-8 bg-[#E8E8FA] px-3 text-[11px] font-semibold text-[#242140] hover:bg-[#D9DBF8]"
                     >
                       Buka Folder
                     </button>

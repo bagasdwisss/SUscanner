@@ -289,7 +289,7 @@ export function DriveConfigDialog({
             rel="noopener noreferrer"
             className="nb-btn-sm inline-flex min-h-9 items-center gap-1.5 bg-white px-3 py-1.5 text-xs font-semibold text-[#111114] hover:bg-[#F9FAFB]"
           >
-            <FolderOpen className="h-3.5 w-3.5 text-[#5E17EB]" aria-hidden="true" />
+            <FolderOpen className="h-3.5 w-3.5 text-[#242140]" aria-hidden="true" />
             Buka Folder Induk
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
@@ -375,7 +375,7 @@ export function DriveConfigDialog({
         {/* Apps Script Setup */}
         <div className="nb-card space-y-3 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="nb-pill border-[#DDD6FE] bg-[#F5F3FF] text-[#4C0FD1]">
+            <span className="nb-pill border-[#C7C8F2] bg-[#E8E8FA] text-[#242140]">
               2. URL Web App Google Apps Script (Tertanam Permanen)
             </span>
             <button
@@ -471,13 +471,13 @@ export function DriveConfigDialog({
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5 text-[#5E17EB]" aria-hidden="true" />
+                    <Copy className="h-3.5 w-3.5 text-[#242140]" aria-hidden="true" />
                     Salin Kode Apps Script
                   </>
                 )}
               </button>
             </div>
-            <ol className="list-decimal space-y-1 pl-4 font-medium text-[#4B5563]">
+            <ol className="list-decimal space-y-1 pl-4 font-medium text-[#5E5E6E]">
               <li>
                 Script otomatis mencari subfolder Kecamatan lalu subfolder Kelurahan/Desa di dalamnya (jika sudah ada, PDF dimasukkan ke folder yang ada tanpa membuat folder duplikat).
               </li>
@@ -487,7 +487,7 @@ export function DriveConfigDialog({
                   href="https://script.google.com/home"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold text-[#5E17EB] underline"
+                  className="font-bold text-[#242140] underline"
                 >
                   script.google.com
                 </a>

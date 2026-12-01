@@ -156,10 +156,10 @@ export function HistoryDialog({
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`rounded-xl px-3 py-1.5 font-semibold transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 font-semibold transition-colors ${
                 activeTab === t.id
-                  ? "bg-[#5E17EB] text-white"
-                  : "text-[#4B5563] hover:bg-[#F6F7F9]"
+                  ? "bg-[#242140] text-white"
+                  : "text-[#5E5E6E] hover:bg-[#E8E8FA]/60 hover:text-[#242140]"
               }`}
             >
               {t.label}
@@ -223,7 +223,7 @@ export function HistoryDialog({
             {items.length === 0 ? (
               <div className="nb-card bg-white p-8 text-center">
                 <FileText
-                  className="mx-auto h-10 w-10 text-[#5E17EB]"
+                  className="mx-auto h-10 w-10 text-[#242140]"
                   aria-hidden="true"
                 />
                 <p className="mt-3 text-sm font-bold text-[#111114]">
@@ -245,7 +245,7 @@ export function HistoryDialog({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="nb-pill">{item.pageCount} HAL</span>
                         {item.kecamatan ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C0FD1]">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#C7C8F2] bg-[#E8E8FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#242140]">
                             <FolderOpen className="h-3 w-3" aria-hidden="true" />
                             {item.kelurahan
                               ? `${item.kecamatan} / ${item.kelurahan}`
@@ -274,7 +274,7 @@ export function HistoryDialog({
                           rel="noopener noreferrer"
                           className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3 py-1.5 text-xs font-semibold text-[#111114] hover:bg-[#F9FAFB]"
                         >
-                          <FolderOpen className="h-3.5 w-3.5 text-[#5E17EB]" aria-hidden="true" />
+                          <FolderOpen className="h-3.5 w-3.5 text-[#242140]" aria-hidden="true" />
                           Drive
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
@@ -376,7 +376,7 @@ export function HistoryDialog({
                       className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F6F7F9] px-3 py-2 text-xs"
                     >
                       <span className="font-semibold text-[#111114]">{kec}</span>
-                      <span className="rounded-full bg-[#5E17EB] px-2.5 py-0.5 font-mono font-bold text-white">
+                      <span className="tabular-nums rounded-full bg-[#242140] px-2.5 py-0.5 font-mono font-bold text-white">
                         {count} PDF
                       </span>
                     </div>
@@ -388,7 +388,7 @@ export function HistoryDialog({
           <div className="nb-card space-y-3 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Brain className="h-4 w-4 text-[#5E17EB]" />
+                <Brain className="h-4 w-4 text-[#242140]" />
                 <span className="text-xs font-bold text-[#111114]">
                   Memori Koreksi Pintar ({correctionRules.length} aturan ·{" "}
                   {wilayahCodes.length} kode 8-digit Hak)
@@ -471,11 +471,11 @@ export function GuideDialog({ open, onClose }: GuideDialogProps) {
       }
     >
       <div className="space-y-4 text-sm">
-        <section className="nb-card border-[#DDD6FE] bg-[#F5F3FF]/60 p-4">
-          <span className="nb-pill bg-white text-[#4C0FD1]">
+        <section className="nb-card border-[#C7C8F2] bg-[#E8E8FA]/55 p-4">
+          <span className="nb-pill bg-white text-[#242140]">
             01 · Pola Nama File Target
           </span>
-          <div className="mt-2.5 rounded-xl border border-[#DDD6FE] bg-white p-3.5 font-mono text-sm font-bold text-[#111114]">
+          <div className="tabular-nums mt-2.5 rounded-[14px] border border-[#C7C8F2] bg-white p-3.5 font-mono text-sm font-bold text-[#121217]">
             SU.[5-Digit No SU].[4-Digit Tahun].[Kode Hak].[5-Digit No Hak].pdf
           </div>
           <p className="mt-2.5 text-xs font-medium text-[#374151]">
@@ -522,7 +522,7 @@ export function GuideDialog({ open, onClose }: GuideDialogProps) {
                       {opt.shortName}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#DDD6FE] bg-[#F5F3FF] font-mono text-xs font-bold text-[#4C0FD1]">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#C7C8F2] bg-[#E8E8FA] font-mono text-xs font-bold text-[#242140]">
                         {opt.code}
                       </span>
                     </td>
@@ -538,7 +538,7 @@ export function GuideDialog({ open, onClose }: GuideDialogProps) {
 
         <section className="nb-card bg-white p-4">
           <span className="nb-pill">
-            <Keyboard className="h-3.5 w-3.5 text-[#5E17EB]" aria-hidden="true" />
+            <Keyboard className="h-3.5 w-3.5 text-[#242140]" aria-hidden="true" />
             03 · Pintasan Keyboard Desktop
           </span>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">

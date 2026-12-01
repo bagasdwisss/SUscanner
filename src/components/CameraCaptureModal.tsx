@@ -452,10 +452,10 @@ export function CameraCaptureModal({
     onClose();
   };
 
-  const bracketColor = isEdgesLocked ? "border-[#34D399]" : "border-[#FBD93B]";
+  const bracketColor = isEdgesLocked ? "border-[#34D399]" : "border-[#C7C8F2]";
   const frameBorderColor = isEdgesLocked
     ? "border-[#34D399]/90"
-    : "border-[#FBD93B]/80";
+    : "border-[#C7C8F2]/85";
 
   return (
     <AppDialog
@@ -490,9 +490,9 @@ export function CameraCaptureModal({
           <button
             type="button"
             onClick={() => fallbackInputRef.current?.click()}
-            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3.5 py-2 text-xs text-[#111114] hover:bg-[#F9FAFB]"
+            className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-4 py-2 text-xs text-[#242140] hover:bg-[#E8E8FA]/50"
           >
-            <FolderOpen className="h-4 w-4 text-[#5E17EB]" aria-hidden="true" />
+            <FolderOpen className="h-4 w-4 text-[#242140]" aria-hidden="true" />
             Kamera / Galeri Sistem
           </button>
 
@@ -506,7 +506,7 @@ export function CameraCaptureModal({
                   m === "environment" ? "user" : "environment",
                 );
               }}
-              className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-3.5 py-2 text-xs text-[#111114] hover:bg-[#F9FAFB]"
+              className="nb-btn-sm inline-flex min-h-10 items-center gap-1.5 bg-white px-4 py-2 text-xs text-[#121217] hover:bg-[#F6F6F9]"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Ganti Kamera
@@ -516,7 +516,7 @@ export function CameraCaptureModal({
           <button
             type="button"
             onClick={handleClose}
-            className="nb-btn-sm inline-flex min-h-10 items-center bg-[#F6F7F9] px-3.5 py-2 text-xs text-[#374151] hover:bg-[#E5E7EB]"
+            className="nb-btn-sm inline-flex min-h-10 items-center bg-[#F6F6F9] px-4 py-2 text-xs text-[#5E5E6E] hover:bg-[#E8E8FA]"
           >
             Batal
           </button>
@@ -525,7 +525,7 @@ export function CameraCaptureModal({
             type="button"
             disabled={status !== "ready"}
             onClick={handleTakeSnapshot}
-            className="nb-btn-sm wollo-cta-primary inline-flex min-h-10 items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50"
+            className="nb-btn-sm wollo-cta-primary inline-flex min-h-10 items-center gap-1.5 px-5 py-2 text-xs font-semibold disabled:opacity-50"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
             Ambil Foto
@@ -535,9 +535,9 @@ export function CameraCaptureModal({
     >
       <div className="space-y-3">
         {/* Framing Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[#E4E5F0] bg-[#F6F6F9] px-3 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="nb-micro mr-1 text-[#4B5563]">Kotak Target:</span>
+            <span className="nb-micro mr-1 text-[#5E5E6E]">Kotak Target:</span>
             {(
               [
                 { id: "portrait", label: "Potret SU" },
@@ -550,10 +550,10 @@ export function CameraCaptureModal({
                 type="button"
                 aria-pressed={frameMode === opt.id}
                 onClick={() => setFrameMode(opt.id)}
-                className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
                   frameMode === opt.id
-                    ? "border-[#0E0E10] bg-[#0E0E10] text-white"
-                    : "border-[#E5E7EB] bg-[#F6F7F9] text-[#374151] hover:bg-white"
+                    ? "border-[#242140] bg-[#242140] text-white"
+                    : "border-[#E4E5F0] bg-white text-[#5E5E6E] hover:bg-[#E8E8FA]"
                 }`}
               >
                 {opt.id === "full" ? (
@@ -567,7 +567,7 @@ export function CameraCaptureModal({
           </div>
 
           {frameMode !== "full" ? (
-            <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-1 text-[11px] font-semibold text-[#4C0FD1]">
+            <label className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#C7C8F2] bg-[#E8E8FA] px-3 py-1 text-[11px] font-semibold text-[#242140]">
               <input
                 type="checkbox"
                 checked={cropToTarget}
@@ -582,11 +582,11 @@ export function CameraCaptureModal({
         {/* Camera Stage with Video-Locked Precision Target Box */}
         <div
           ref={stageRef}
-          className="wollo-dark-surface relative flex h-[54dvh] min-h-[300px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#27272A]"
+          className="wollo-dark-surface relative flex h-[54dvh] min-h-[300px] w-full flex-col items-center justify-center overflow-hidden rounded-[20px] border border-[#322E59]"
         >
           {status === "error" ? (
             <div className="flex max-w-md flex-col items-center gap-3 p-6 text-center text-white">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5E17EB] text-white shadow-lg">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#322E59] text-[#C7C8F2] shadow-lg">
                 <VideoOff className="h-7 w-7" aria-hidden="true" />
               </div>
               <p className="text-sm font-bold">
@@ -657,22 +657,22 @@ export function CameraCaptureModal({
                     {/* Midpoint Edge Alignment Ticks */}
                     <span
                       className={`absolute left-1/2 top-0 h-1.5 w-8 -translate-x-1/2 rounded-b ${
-                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#FBD93B]"
+                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#C7C8F2]"
                       }`}
                     />
                     <span
                       className={`absolute bottom-0 left-1/2 h-1.5 w-8 -translate-x-1/2 rounded-t ${
-                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#FBD93B]"
+                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#C7C8F2]"
                       }`}
                     />
                     <span
                       className={`absolute left-0 top-1/2 h-8 w-1.5 -translate-y-1/2 rounded-r ${
-                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#FBD93B]"
+                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#C7C8F2]"
                       }`}
                     />
                     <span
                       className={`absolute right-0 top-1/2 h-8 w-1.5 -translate-y-1/2 rounded-l ${
-                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#FBD93B]"
+                        isEdgesLocked ? "bg-[#34D399]" : "bg-[#C7C8F2]"
                       }`}
                     />
 
@@ -691,8 +691,8 @@ export function CameraCaptureModal({
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold shadow-md backdrop-blur-sm ${
                       isEdgesLocked
-                        ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-                        : "border-white/20 bg-[#111114]/80 text-white"
+                        ? "border-[#BBF7D0] bg-[#DCFCE7] text-[#166534]"
+                        : "border-[#C7C8F2]/30 bg-[#242140]/85 text-white"
                     }`}
                   >
                     {isEdgesLocked ? (
@@ -705,7 +705,7 @@ export function CameraCaptureModal({
                       </>
                     ) : (
                       <>
-                        <Scan className="h-3.5 w-3.5 shrink-0 text-[#FBD93B]" aria-hidden="true" />
+                        <Scan className="h-3.5 w-3.5 shrink-0 text-[#C7C8F2]" aria-hidden="true" />
                         {liveQuality?.status === "warn_glare"
                           ? "Ada silau lampu — miringkan sudut"
                           : "Paskan ke-4 tepi kertas SU ke garis kotak target"}
@@ -718,7 +718,7 @@ export function CameraCaptureModal({
               {status === "starting" ? (
                 <div
                   role="status"
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[#0E0E10]/85 text-white"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-[#18162B]/85 text-white"
                 >
                   <span className="text-xs font-semibold tracking-wide uppercase">
                     Mengaktifkan kamera perangkat…
