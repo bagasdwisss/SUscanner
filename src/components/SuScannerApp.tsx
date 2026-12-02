@@ -26,6 +26,7 @@ import { DriveConfigDialog } from "./DriveConfigDialog";
 import { AiUsageSidebar } from "./AiUsageSidebar";
 import { BatchQueueModal } from "./BatchQueueModal";
 import { DriveExplorerModal } from "./DriveExplorerModal";
+import { SuScannerBrandIcon } from "./SuScannerBrandIcon";
 import {
   computeNextAiQuotaReset,
   createInitialAiUsageStats,
@@ -1840,15 +1841,9 @@ export function SuScannerApp() {
       >
         <div className="su-floating-bar pointer-events-auto">
           <div className="su-floating-bar-inner mx-auto flex w-full max-w-[1280px] items-center justify-between gap-2 px-4 sm:px-6 lg:px-5 xl:gap-2.5 xl:px-10">
-          {/* Column 1 (Left): Custom Icon Container (#E8E8FA) + SU-Scanner + ATR/BPN Badge */}
+          {/* Column 1 (Left): Brand Mark + SU-Scanner + ATR/BPN Badge */}
           <div className="flex shrink-0 items-center gap-2.5 lg:justify-self-start">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#C7C8F2] bg-[#E8E8FA] shadow-[0_2px_8px_-2px_rgba(36,33,64,0.12)]">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <rect x="4" y="3" width="16" height="18" rx="3" fill="#242140" />
-                <path d="M7.5 14L10.5 9.5L16.5 10.5L15 16L8.5 16.5L7.5 14Z" fill="#E8E8FA" stroke="#C7C8F2" strokeWidth="1.2" strokeLinejoin="round" />
-                <rect x="3" y="11.5" width="18" height="1.6" rx="0.8" fill="#C7C8F2" />
-              </svg>
-            </span>
+            <SuScannerBrandIcon className="h-9 w-9 shrink-0 rounded-[11px] shadow-[0_3px_10px_-2px_rgba(36,33,64,0.22)]" />
             <div className="flex items-baseline gap-2">
               <span className="whitespace-nowrap text-[20px] font-extrabold leading-none tracking-[-0.03em] text-[#121217] sm:text-[22px]">
                 SU-Scanner

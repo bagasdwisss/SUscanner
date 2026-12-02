@@ -1,42 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+    <linearGradient id="suBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#322E59" />
       <stop offset="1" stop-color="#242140" />
     </linearGradient>
-    <linearGradient id="beam" x1="10" y1="34" x2="54" y2="34" gradientUnits="userSpaceOnUse">
+    <linearGradient id="suBeam" x1="9" y1="34" x2="55" y2="34" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#C7C8F2" stop-opacity="0" />
-      <stop offset="0.2" stop-color="#C7C8F2" />
-      <stop offset="0.5" stop-color="#E8E8FA" />
-      <stop offset="0.8" stop-color="#C7C8F2" />
+      <stop offset="0.18" stop-color="#C7C8F2" />
+      <stop offset="0.5" stop-color="#FFFFFF" />
+      <stop offset="0.82" stop-color="#C7C8F2" />
+      <stop offset="1" stop-color="#C7C8F2" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="suBeamGlow" x1="9" y1="34" x2="55" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C7C8F2" stop-opacity="0" />
+      <stop offset="0.5" stop-color="#C7C8F2" stop-opacity="0.48" />
       <stop offset="1" stop-color="#C7C8F2" stop-opacity="0" />
     </linearGradient>
   </defs>
 
-  <!-- App badge base -->
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="#C7C8F2" stroke-width="2.2" />
+  <!-- BloomFi Dark Indigo Badge Base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#suBg)" stroke="#C7C8F2" stroke-opacity="0.65" stroke-width="2" />
 
-  <!-- Corner crop reticles representing precision perspective scanner -->
-  <path d="M12 18V12H18" stroke="#C7C8F2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M46 12H52V18" stroke="#C7C8F2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M12 46V52H18" stroke="#C7C8F2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M46 52H52V46" stroke="#C7C8F2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Corner Auto-Crop & Perspective Reticles -->
+  <path d="M11 19V11H19" stroke="#C7C8F2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M45 11H53V19" stroke="#C7C8F2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M11 45V53H19" stroke="#C7C8F2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M45 53H53V45" stroke="#C7C8F2" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Physical Surat Ukur paper sheet -->
-  <path d="M19 14H39L46 21V50H19V14Z" fill="#FFFFFF" />
-  <path d="M39 14V21H46L39 14Z" fill="#C7C8F2" />
+  <!-- Surat Ukur Physical Document Sheet -->
+  <path d="M18 14H38.5L46 21.5V50H18V14Z" fill="#FFFFFF" />
+  <path d="M38.5 14V21.5H46L38.5 14Z" fill="#C7C8F2" />
 
-  <!-- Mini SU header lines -->
-  <rect x="23" y="19" width="12" height="2.4" rx="1.2" fill="#242140" />
-  <rect x="23" y="23.5" width="9" height="1.8" rx="0.9" fill="#9E9CB5" />
+  <!-- SU Document Header & Data Index Lines -->
+  <rect x="22" y="19" width="12.5" height="2.6" rx="1.3" fill="#242140" />
+  <rect x="22" y="23.5" width="8.5" height="1.8" rx="0.9" fill="#9E9CB5" />
+  <circle cx="41.5" cy="25.5" r="2" fill="#34D399" />
 
-  <!-- Land parcel polygon (Peta Bidang) inside Surat Ukur -->
-  <polygon points="24,31 40,29 42,43 26,45" fill="#E8E8FA" stroke="#242140" stroke-width="2.2" stroke-linejoin="round" />
-  <circle cx="24" cy="31" r="1.9" fill="#FACC15" stroke="#242140" stroke-width="1" />
-  <circle cx="40" cy="29" r="1.9" fill="#FACC15" stroke="#242140" stroke-width="1" />
-  <circle cx="42" cy="43" r="1.9" fill="#FACC15" stroke="#242140" stroke-width="1" />
-  <circle cx="26" cy="45" r="1.9" fill="#FACC15" stroke="#242140" stroke-width="1" />
+  <!-- Land Parcel Polygon (Peta Bidang) & Survey Nodes -->
+  <polygon points="23.5,31.5 38.5,29 41.5,43 25,45.5" fill="#E8E8FA" stroke="#242140" stroke-width="2.2" stroke-linejoin="round" />
+  <circle cx="23.5" cy="31.5" r="2" fill="#242140" stroke="#C7C8F2" stroke-width="1" />
+  <circle cx="38.5" cy="29" r="2" fill="#242140" stroke="#C7C8F2" stroke-width="1" />
+  <circle cx="41.5" cy="43" r="2" fill="#242140" stroke="#C7C8F2" stroke-width="1" />
+  <circle cx="25" cy="45.5" r="2" fill="#242140" stroke="#C7C8F2" stroke-width="1" />
 
-  <!-- Active optical scanner laser sweep -->
-  <rect x="10" y="34.5" width="44" height="3.2" rx="1.6" fill="url(#beam)" />
+  <!-- Optical Scanner Laser Sweep -->
+  <rect x="9" y="31.5" width="46" height="7" rx="3.5" fill="url(#suBeamGlow)" />
+  <rect x="9" y="33.8" width="46" height="2.4" rx="1.2" fill="url(#suBeam)" />
 </svg>
